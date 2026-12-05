@@ -6,6 +6,9 @@ const PAGE = { width:210, height:297, margin:18, bottom:276 };
 const f = (v, decimals=2) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? new Intl.NumberFormat('es-MX',{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(Number(v)) : 'Dato no disponible';
 const kw = v => Number.isFinite(v) ? v / 1000 : null;
 const money = v => Number.isFinite(v) ? '$'+f(v,2)+' MXN' : 'Pendiente de cotizar';
+const taxLabel = value => ({included:'IVA incluido',excluded:'IVA no incluido',unknown:'IVA no especificado'})[value]||'IVA no especificado';
+const originLabel = value => ({supplier:'Precio de proveedor',estimate:'Estimación académica',user:'Dato capturado por el usuario'})[value]||'Origen sin documentar';
+const safeHttpUrl = value => {try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}};
 const clean = v => String(v??'Dato no disponible').replace(/[\u2011\u2013\u2014]/g,'-').replace(/→/g,' a ').replace(/[✓✔]/g,'Cumple').replace(/[✗✕]/g,'No cumple').replace(/φ/g,'phi').replace(/η/g,'eta').replace(/√/g,'raiz ');
 const toBase64 = bytes => {
   let str=''; for(let i=0;i<bytes.length;i+=32768) str+=String.fromCharCode(...bytes.subarray(i,i+32768));
@@ -30,21 +33,27 @@ export async function generateReport(state,result,catalog,{download=true,now=new
     const name='Montserrat-'+style+'.ttf';doc.addFileToVFS(name,toBase64(bytes));doc.addFont(name,'Montserrat',style);
   });
   doc.setFont('Montserrat','normal');doc.setFontSize(12);
-  doc.setProperties({title:'SOLVAE | Propuesta fotovoltaica preliminar',subject:'Demostración académica editable - TE1020',author:clean(state.metadata?.studentName),creator:'SOLVAE | Consultoría Solar'});
+  doc.setProperties({title:'SOLVAE | Propuesta técnico-comercial académica preliminar',subject:'Demostración académica editable - TE1020',author:clean(state.metadata?.studentName),creator:'SOLVAE | Consultoría Solar'});
   const m=result.metrics||{}, settings=state.settings||{}, meta=state.metadata||{};
+  const econ=result.economics||{}, budget=result.budget||[];
   const checks=result.checks||[], errors=result.errors||[];
   const failed=checks.filter(c=>c.status==='fail').length;
   const pending=checks.filter(c=>c.status==='pending').length;
-  const draft=!result.valid||failed>0||pending>0||!Number.isFinite(m.investmentMxn);
+  const amountsComplete=econ.amountsComplete??econ.complete??Number.isFinite(m.investmentMxn);
+  const taxComplete=econ.taxComplete??(budget.length>0&&budget.every(row=>row.taxKnown===true));
+  const commerciallyDocumented=econ.commerciallyDocumented??(budget.length>0&&budget.every(row=>row.commerciallyDocumented===true));
+  const equipmentRows=budget.filter(row=>['panel','inverter','battery'].includes(row.id)&&row.installedQuantity!==0);
+  const referencedEquipment=equipmentRows.filter(row=>row.commerciallyDocumented===true).length;
+  const draft=!result.valid||failed>0||pending>0||!amountsComplete||!taxComplete||!commerciallyDocumented;
   const date=new Intl.DateTimeFormat('es-MX',{dateStyle:'long',timeZone:'America/Mazatlan'}).format(new Date(now));
-  const status=draft?'BORRADOR - validaciones o cotización pendientes':'PROPUESTA PRELIMINAR';
+  const status='PROPUESTA TÉCNICO-COMERCIAL ACADÉMICA PRELIMINAR';
   let y=30;
   function font(style='normal',size=12,color=BRAND.graphite){doc.setFont('Montserrat',style);doc.setFontSize(size);doc.setTextColor(color);}
   function header(){
     doc.setFillColor(BRAND.wine);doc.rect(0,0,PAGE.width,4,'F');
     doc.addImage(logo,'PNG',PAGE.margin,10,12,10.47);
     font('bold',12,BRAND.wine);doc.text('SOLVAE | CONSULTORÍA SOLAR',34,15);
-    font('normal',9,BRAND.muted);doc.text('Propuesta fotovoltaica preliminar',34,21);
+    font('normal',9,BRAND.muted);doc.text('Propuesta técnico-comercial académica preliminar',34,21);
     doc.setDrawColor(BRAND.line);doc.line(PAGE.margin,25,192,25);y=34;
   }
   function newPage(){doc.addPage();header();}
@@ -128,8 +137,8 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   font('bold',27,BRAND.wine);doc.text('SOLVAE',69,35);
   font('semibold',13);doc.text('CONSULTORÍA SOLAR',69,45);
   font('normal',12,BRAND.muted);doc.text('Transformamos la energía solar',69,55);doc.text('en decisiones inteligentes.',69,61);
-  y=90;font('bold',31,BRAND.wine);doc.text(['Propuesta','fotovoltaica'],18,y);y+=32;
-  font('normal',19);doc.text('Dimensionamiento y cotización preliminares',18,y,{maxWidth:174});y+=20;
+  y=90;font('bold',31,BRAND.wine);doc.text(['Propuesta','técnico-comercial'],18,y);y+=32;
+  font('normal',19);doc.text('Académica preliminar · Sistema fotovoltaico',18,y,{maxWidth:174});y+=20;
   p(meta.caseName||'Aula escolar - demostración editable',{size:16,bold:true});
   p(meta.location||'Ubicación no definida',{size:12,color:BRAND.muted});
   y=165;note('DEMOSTRACIÓN ACADÉMICA EDITABLE. El inventario, horarios, recurso solar y parámetros de diseño son supuestos del caso, salvo los datos comerciales que cuenten con una referencia explícita.');
@@ -140,7 +149,7 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   newPage();title('La propuesta, en una mirada');
   p('Se analiza el consumo de un aula escolar y se estima un sistema fotovoltaico con almacenamiento. Los resultados cambian al editar el inventario, los parámetros y los precios.');
   rows([['Consumo del aula',f(m.dailyKwh)+' kWh por día de operación'],['Arreglo fotovoltaico',f(m.pvKw)+' kWp / '+f(m.pvCount,0)+' módulos'],['Almacenamiento nominal',f(m.batteryNominalKwh)+' kWh'],['Inversión calculada',money(m.investmentMxn)]]);
-  note(status+'. '+failed+' verificaciones con incumplimiento y '+pending+' pendientes. Una coincidencia nominal de voltajes no acredita por sí sola la compatibilidad.');
+  note((!result.valid?'Entradas inválidas. ':'')+'Técnica: '+failed+' incumplimientos, '+pending+' pendientes. Equipos: '+referencedEquipment+'/'+equipmentRows.length+' referenciados. Servicios: estimados. IVA: '+(taxComplete?'tratamiento identificado':'por confirmar')+'.'+(!amountsComplete?' Importes incompletos.':''));
   h('Inventario editable del aula');
   table(['Equipo','Uds.','W/u','Inicio','h/día','Crítica','kWh/día'],(state.loads||[]).map(l=>[l.name,f(l.qty,0),f(l.watts,0),Number.isFinite(l.start)?String(Math.floor(l.start)).padStart(2,'0')+':'+String(Math.round((l.start%1)*60)).padStart(2,'0'):'N/D',f(l.hours,1),l.critical?'Sí':'No',f(l.qty*l.watts*l.hours/1000)]),[52,14,18,20,18,20,32]);
   rows([['Potencia conectada',f(kw(m.connectedW))+' kW'],['Días de operación al año',f(settings.schoolDays,0)+' días'],['Consumo anual del aula',f(m.annualLoadKwh)+' kWh/año']]);
@@ -166,27 +175,56 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   note('Los días sin clases no aportan ahorro al aula si los excedentes no se remuneran. La curva utiliza una jornada representativa; no sustituye una simulación meteorológica anual ni una medición del consumo.');
   // Budget and economy
   newPage();title('Presupuesto de la propuesta');
-  p('Moneda: pesos mexicanos. Los precios editados son entradas de simulación, salvo los importes con proveedor, enlace y fecha acreditados.');
-  note('Demostración económica: paneles, inversor, instalación y accesorios usan supuestos editables, no ofertas verificadas. El precio público de la batería requiere confirmar IVA con el proveedor. El total y la recuperación son estimaciones condicionadas a una cotización completa.');
-  table(['Concepto','Cant.','Precio unitario','Importe'],(result.budget||[]).map(r=>[r.label,f(r.quantity,0),Number.isFinite(r.unitPrice)?'$'+f(r.unitPrice):'Pendiente',Number.isFinite(r.total)?'$'+f(r.total):'Pendiente']),[70,17,43,44]);
-  const econ=result.economics||{};
-  const adjusted=econ.complete?econ.subtotalMxn-econ.discountMxn+econ.contingencyMxn:null;
+  p('Moneda: pesos mexicanos. Los importes se presentan '+(settings.pricesIncludeVAT?'con IVA incluido':'sin IVA antes de agregar el impuesto')+'. El motor normaliza cada oferta documentada a esta base.');
+  note((taxComplete?'Se identifica si los precios registrados incluyen o excluyen IVA.':'Hay importes con tratamiento de IVA sin especificar; su cálculo es provisional.')+' '+(commerciallyDocumented?'Las referencias comerciales registradas acompañan el presupuesto.':'Los equipos referenciados y los servicios estimados se distinguen en Referencias comerciales.'));
+  table(['Concepto','Compra','Precio base','Importe'],budget.map(r=>[r.label,f(r.quantity,0)+(r.saleMode==='lot'?' lotes':' uds.'),Number.isFinite(r.unitPrice)?'$'+f(r.unitPrice):'Pendiente',Number.isFinite(r.total)?'$'+f(r.total):'Pendiente']),[61,25,44,44]);
+  const adjusted=amountsComplete?econ.subtotalMxn-econ.discountMxn+econ.contingencyMxn:null;
   const beforeVat=Number.isFinite(adjusted)?(econ.vatIncluded?adjusted-econ.vatMxn:adjusted):null;
   rows([
-    [econ.complete?'Subtotal de partidas':'Subtotal conocido',money(econ.complete?econ.subtotalMxn:econ.knownSubtotalMxn)],
+    [amountsComplete?'Subtotal de partidas':'Subtotal conocido',money(amountsComplete?econ.subtotalMxn:econ.knownSubtotalMxn)],
     ['Descuento ('+f(settings.discountPct,1)+' %)',Number.isFinite(econ.discountMxn)?'- '+money(econ.discountMxn):'Pendiente'],
     ['Contingencia ('+f(settings.contingencyPct,1)+' %)',Number.isFinite(econ.contingencyMxn)?'+ '+money(econ.contingencyMxn):'Pendiente'],
     ['Base sin IVA',money(beforeVat)],
     ['IVA '+(settings.pricesIncludeVAT?'incluido':'agregado')+' ('+f(settings.vatPct,1)+' %)',money(econ.vatMxn)],
     ['Inversión total estimada',money(m.investmentMxn)]
   ]);
-  p(settings.pricesIncludeVAT?'Las partidas se tratan con IVA incluido. Se descuenta el IVA contenido para mostrar la base; no se vuelve a sumarlo al total.':'Las partidas se tratan sin IVA. El impuesto se agrega después del descuento y la contingencia.',{size:11,color:BRAND.muted});
+  p('Tasa de IVA del escenario: '+f(settings.vatPct,1)+' % (parámetro editable). '+(settings.pricesIncludeVAT?'Las partidas se presentan con IVA incluido; se separa el impuesto contenido sin sumarlo de nuevo.':'Las partidas se presentan sin IVA; el impuesto se agrega después del descuento y la contingencia.'),{size:11,color:BRAND.muted});
   // Economics uses the exact same totals and benefit shown in the simulator.
   newPage();title('Evaluación económica');
   rows([['Inversión total estimada',money(m.investmentMxn)],['Tarifa editable',money(settings.tariff).replace(' MXN',' MXN/kWh')],['Energía anual de red evitada',f(m.annualSelfConsumedKwh)+' kWh/año'],['Ahorro bruto estimado',money(m.annualSavingsMxn)+' / año'],['Costos anuales incluidos',money(settings.annualMaintenance)+' / año'],['Beneficio neto anual',money(m.annualNetSavingsMxn)+' / año'],['Recuperación simple',Number.isFinite(m.paybackYears)?f(m.paybackYears)+' años':(econ.paybackReason||'Sin recuperación calculable bajo estos supuestos')]]);
   h('¿Cuándo se recuperaría la inversión?');
   cashflowChart();
-  p('Escenario lineal sin inflación, financiamiento ni reposiciones. Los precios y el IVA requieren confirmación comercial.',{size:12,color:BRAND.muted});
+  p('Escenario lineal sin inflación, financiamiento ni reposiciones. El ahorro depende del perfil de uso y de los parámetros declarados; los precios quedan sujetos a las condiciones de cada proveedor.',{size:12,color:BRAND.muted});
+  // Commercial provenance is kept separate from the technical checks.
+  newPage();title('Referencias comerciales');
+  p('Se conserva el precio observado o capturado, su origen y su tratamiento fiscal. El importe normalizado del presupuesto puede diferir del precio observado al convertir entre bases de IVA.');
+  for(const row of budget.filter(item=>['panel','inverter','battery'].includes(item.id))){
+    const quote=state.quotes?.[row.id]||{}, product=catalog[row.id]||{};
+    const entered=Number.isFinite(row.enteredUnitPrice)?row.enteredUnitPrice:row.unitPrice;
+    const supplierReference=quote.origin==='supplier'||row.origin==='supplier';
+    const observed=supplierReference?(Number.isFinite(row.quotedAmountMxn)?row.quotedAmountMxn:Number.isFinite(quote.quotedAmountMxn)?quote.quotedAmountMxn:null):null;
+    const mode=row.saleMode||quote.saleMode||'unit';
+    const lotSize=row.unitsPerLot??quote.unitsPerLot??1;
+    const treatment=row.taxTreatment||quote.taxTreatment||'unknown';
+    const origin=row.origin||quote.origin;
+    const supplier=row.supplier||quote.supplier||'No registrado';
+    const url=safeHttpUrl(row.url||quote.url||row.sourceUrl);
+    const consultedAt=row.consultedAt||quote.consultedAt||'No registrada';
+    room(55);h(row.label||product.model||row.id);
+    const sameObserved=Number.isFinite(observed)&&Number.isFinite(entered)&&Math.abs(observed-entered)<0.000001&&origin==='supplier';
+    p('Origen: '+originLabel(origin)+'. '+(sameObserved?'Precio observado / capturado: ':'Precio capturado: ')+money(entered)+(mode==='lot'?' por lote de '+f(lotSize,0)+' unidades':' por unidad')+'. '+taxLabel(treatment)+'.',{size:12,gap:1});
+    if(Number.isFinite(observed)&&!sameObserved)p('Precio de la referencia original registrada: '+money(observed)+'. El importe actual no se atribuye automáticamente al proveedor.',{size:11,color:BRAND.muted,gap:1});
+    if(Number.isFinite(row.installedQuantity)||Number.isFinite(row.purchasedQuantity))p('Instalar: '+f(row.installedQuantity,0)+' unidades. Comprar: '+f(row.quantity,0)+(mode==='lot'?' lotes':' unidades')+'; suministro total: '+f(row.purchasedQuantity??row.quantity,0)+' unidades.',{size:12,gap:1});
+    p('Proveedor: '+supplier+'. Consulta: '+consultedAt+'.',{size:12,gap:1});
+    if(url){const label='Fuente comercial: '+new URL(url).hostname+' (enlace seleccionable)';font('normal',11);const height=doc.splitTextToSize(clean(label),174).length*5.1+4;room(height);const top=y;p(label,{size:11,color:BRAND.wine,gap:2});doc.link(18,top-4,174,y-top,{url});}
+    else p('Enlace comercial: no registrado.',{size:11,color:BRAND.muted,gap:2});
+    if(treatment==='unknown')p('IVA pendiente: la base efectiva de cálculo ('+taxLabel(row.effectiveTaxTreatment|| (settings.pricesIncludeVAT?'included':'excluded'))+') es un supuesto, no una confirmación del proveedor.',{size:11,color:BRAND.wine,gap:2});
+    if(url&&url===safeHttpUrl(product.supplierUrl))for(const condition of product.limitations||[]){
+      if(/disponibilidad publicada/i.test(condition))p(condition.split('.')[0]+'. Necesidad del escenario: '+f(row.purchasedQuantity??row.quantity,0)+' unidades; confirmar suministro.',{size:11,color:BRAND.muted,gap:1});
+      else if(/flete|SKU comercial|proveedor titula|promedio de un pallet/i.test(condition))p('Condición de la referencia: '+condition,{size:11,color:BRAND.muted,gap:1});
+    }
+  }
+  p('Flete no cotizado. Instalación, accesorios y mantenimiento son partidas independientes; cuando carecen de una referencia comercial se mantienen identificados como estimaciones del caso.',{size:12,color:BRAND.muted});
   // Verification
   newPage();title('Verificación del diseño');
   p('Cada comprobación distingue cumplimiento, incumplimiento y datos pendientes. La verificación permanece condicionada a las fichas y parámetros disponibles.');
@@ -207,7 +245,7 @@ export async function generateReport(state,result,catalog,{download=true,now=new
     if(product.operatingCurrentA)p('Límites por MPPT: corriente operativa '+product.operatingCurrentA.map(v=>f(v,0)).join(' / ')+' A; cortocircuito '+(product.shortCircuitA||[]).map(v=>f(v,0)).join(' / ')+' A.',{size:12});
     if(product.sourceUrl){room(12);const top=y;p('Ficha técnica del fabricante (enlace seleccionable)',{size:11,color:BRAND.wine});doc.link(18,top-4,174,y-top,{url:product.sourceUrl});}
     if(product.supplierUrl){room(12);const top=y;p('Proveedor: '+(product.supplier||new URL(product.supplierUrl).hostname)+' (enlace)',{size:11,color:BRAND.wine});doc.link(18,top-4,174,y-top,{url:product.supplierUrl});}
-    p('Precio de referencia: '+money(product.priceMxn)+'. Consulta: '+(product.consultationDate||catalog.consultationDate||'Fecha no registrada')+'.',{size:12});
+    p('Consulta documental: '+(product.consultationDate||catalog.consultationDate||'Fecha no registrada')+'. Precios y condiciones en Referencias comerciales.',{size:11,color:BRAND.muted});
     if(product.notes)p(Array.isArray(product.notes)?product.notes.join(' '):product.notes,{size:12,color:BRAND.muted});
   }
   const sources=[...(catalog.sources||[]),...[catalog.panel,catalog.inverter,catalog.battery].flatMap(p=>p?.sources||[])];

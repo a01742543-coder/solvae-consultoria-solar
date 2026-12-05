@@ -8,7 +8,7 @@
  * la descarga atraviesa etaDescarga y etaInv una sola vez.
  */
 
-const finite = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+const finite = v => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
 const number = v => finite(v) ? Number(v) : null;
 const positive = v => finite(v) && Number(v) > 0;
 const sum = values => values.reduce((a, b) => a + b, 0);
@@ -36,7 +36,11 @@ export function createDemoState() {
       annualMaintenance: 0, installation: 0, extras: 0, contingencyPct: 0,
       vatPct: 16, pricesIncludeVAT: true, discountPct: 0, batteryDispatch: true
     },
-    prices: { panel: null, inverter: null, battery: null }
+    prices: { panel: null, inverter: null, battery: null },
+    quotes: Object.fromEntries(['panel', 'inverter', 'battery'].map(id => [id, {
+      origin: 'estimate', taxTreatment: 'unknown', supplier: '', url: '', consultedAt: '',
+      saleMode: 'unit', unitsPerLot: 1
+    }]))
   };
 }
 
@@ -49,6 +53,7 @@ export function validateState(state) {
     if (!finite(row.watts) || Number(row.watts) < 0) errors.push(`${label}: la potencia debe ser un número no negativo en W.`);
     if (!finite(row.hours) || Number(row.hours) < 0 || Number(row.hours) > 24) errors.push(`${label}: las horas de operación deben estar entre 0 y 24.`);
     if (!finite(row.start) || Number(row.start) < 0 || Number(row.start) >= 24) errors.push(`${label}: el inicio debe estar entre 0 y menos de 24 horas.`);
+    if (row.critical !== undefined && typeof row.critical !== 'boolean') errors.push(`${label}: la selección de carga crítica debe ser booleana.`);
   });
   const s = state.settings;
   const range = (key, lo, hi, label, exclusiveLo = false, integer = false) => {
@@ -76,7 +81,17 @@ export function validateState(state) {
   }
   for (const key of ['annualMaintenance', 'installation', 'extras']) range(key, 0, 1e12, key);
   for (const key of ['contingencyPct', 'vatPct', 'discountPct']) range(key, 0, 100, key);
+  for (const key of ['pricesIncludeVAT', 'batteryDispatch']) if (s[key] !== undefined && typeof s[key] !== 'boolean') errors.push(`${key}: la selección debe ser booleana.`);
   for (const [key, v] of Object.entries(state.prices || {})) if (v !== null && v !== '' && v !== undefined && (!finite(v) || Number(v) < 0)) errors.push(`Precio de ${key}: usa un número no negativo o deja el dato pendiente.`);
+  for (const [key, q] of Object.entries(state.quotes || {})) {
+    if (q === null || q === undefined) continue;
+    if (typeof q !== 'object' || Array.isArray(q)) { errors.push(`Cotización de ${key}: formato inválido.`); continue; }
+    if (q.origin !== undefined && !['estimate', 'supplier', 'user'].includes(q.origin)) errors.push(`Cotización de ${key}: origen inválido.`);
+    if (q.taxTreatment !== undefined && !['included', 'excluded', 'unknown'].includes(q.taxTreatment)) errors.push(`Cotización de ${key}: tratamiento de IVA inválido.`);
+    if (q.saleMode !== undefined && !['unit', 'lot'].includes(q.saleMode)) errors.push(`Cotización de ${key}: modo de venta inválido.`);
+    if ((q.saleMode === 'lot' || q.unitsPerLot !== undefined) && (!positive(q.unitsPerLot) || !Number.isInteger(Number(q.unitsPerLot)))) errors.push(`Cotización de ${key}: las unidades por lote deben ser un entero positivo.`);
+    if (q.quotedAmountMxn !== undefined && q.quotedAmountMxn !== null && (!finite(q.quotedAmountMxn) || Number(q.quotedAmountMxn) < 0)) errors.push(`Cotización de ${key}: el importe de referencia debe ser no negativo.`);
+  }
   return errors;
 }
 
@@ -297,19 +312,85 @@ export function calculate(state, catalog = {}) {
     metrics.coveragePct = metrics.dailyKwh > 0 ? metrics.selfConsumedDailyKwh / metrics.dailyKwh * 100 : 0;
   }
 
-  // Todos los precios deben estar en la misma base de IVA elegida por el usuario.
+  // Conciliación por partida: cada oferta conserva su unidad real de venta y
+  // tratamiento de IVA. unitPrice es por unidad O por lote según saleMode;
+  // nunca se divide una oferta de lote para aparentar una venta individual.
   const componentRows = [['panel', `Módulos · ${panel.model || 'modelo pendiente'}`, metrics.pvCount, panel], ['inverter', `Inversor · ${inv.model || 'modelo pendiente'}`, 1, inv], ['battery', `Baterías · ${bat.model || 'modelo pendiente'}`, metrics.batteryCount, bat]];
-  for (const [id, label, quantity, item] of componentRows) {
+  const targetTaxTreatment = s.pricesIncludeVAT ? 'included' : 'excluded';
+  const taxFactor = 1 + Number(s.vatPct) / 100;
+  const validSourceUrl = value => {
+    try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol) && Boolean(u.hostname) && !u.username && !u.password; } catch { return false; }
+  };
+  const validConsultationDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+  for (const [id, label, installedQuantity, item] of componentRows) {
+    const hasExplicitPrice = Object.prototype.hasOwnProperty.call(state.prices || {}, id);
     const entered = number(state.prices?.[id]);
-    const price = entered !== null ? entered : number(item.priceMxn);
-    result.budget.push({ id, label, quantity, unitPrice: price, total: quantity === 0 ? 0 : price === null ? null : quantity * price, priceSource: entered !== null ? 'usuario' : item.priceMxn !== null && item.priceMxn !== undefined ? 'proveedor' : 'pendiente' });
+    // Una celda borrada es un dato pendiente, no una orden de recuperar una
+    // oferta anterior. Solo la ausencia de la propiedad permite usar catálogo.
+    const price = hasExplicitPrice ? entered : number(item.priceMxn);
+    const catalogQuote = {
+      origin: item.priceVerified === true ? 'supplier' : 'estimate',
+      taxTreatment: item.priceTaxIncluded === true ? 'included' : item.priceTaxIncluded === false ? 'excluded' : 'unknown',
+      supplier: item.supplier || '', url: item.supplierUrl || '', consultedAt: item.consultationDate || '',
+      saleMode: item.priceSaleMode === 'lot' || item.saleMode === 'lot' ? 'lot' : 'unit',
+      unitsPerLot: item.unitsPerLot || 1, quotedAmountMxn: item.priceMxn
+    };
+    const q = hasExplicitPrice ? state.quotes?.[id] || {} : catalogQuote;
+    const legacyQuote = hasExplicitPrice ? !state.quotes?.[id] : item.priceVerified !== true;
+    const saleMode = q.saleMode === 'lot' ? 'lot' : 'unit';
+    const unitsPerLot = saleMode === 'lot' ? Number(q.unitsPerLot) : 1;
+    const quantity = saleMode === 'lot' ? Math.ceil(installedQuantity / unitsPerLot) : installedQuantity;
+    const purchasedQuantity = quantity * unitsPerLot;
+    const taxTreatment = ['included', 'excluded'].includes(q.taxTreatment) ? q.taxTreatment : 'unknown';
+    const effectiveTaxTreatment = taxTreatment === 'unknown' ? targetTaxTreatment : taxTreatment;
+    const taxKnown = taxTreatment !== 'unknown';
+    let origin = ['estimate', 'supplier', 'user'].includes(q.origin) ? q.origin : entered !== null ? 'user' : 'estimate';
+    const priorOrigin = state.priceOrigins?.[id];
+    if (hasExplicitPrice && ['user', 'usuario'].includes(priorOrigin)) origin = 'user';
+    // Un importe distinto de la oferta observada deja de atribuirse al proveedor.
+    const quotedAmount = number(q.quotedAmountMxn);
+    if (hasExplicitPrice && origin === 'supplier' && entered !== null && quotedAmount !== null && Math.abs(entered - quotedAmount) > 0.000001) origin = 'user';
+    const supplier = String(q.supplier || '').trim();
+    const url = String(q.url || '').trim();
+    const consultedAt = String(q.consultedAt || '').trim();
+    const traceable = supplier.length > 0 && validSourceUrl(url) && validConsultationDate(consultedAt);
+    const commerciallyDocumented = price !== null && origin === 'supplier' && traceable && taxKnown && !legacyQuote;
+    const netUnitPrice = price === null ? null : effectiveTaxTreatment === 'included' ? price / taxFactor : price;
+    const grossUnitPrice = price === null ? null : effectiveTaxTreatment === 'excluded' ? price * taxFactor : price;
+    const unitPrice = s.pricesIncludeVAT ? grossUnitPrice : netUnitPrice;
+    const total = quantity === 0 ? 0 : unitPrice === null ? null : quantity * unitPrice;
+    const priceSource = price === null ? 'pendiente' : origin === 'supplier' ? 'proveedor' : origin === 'user' ? 'usuario' : 'estimación';
+    const source = price === null ? 'Precio pendiente' : origin === 'supplier' ? supplier || 'Proveedor sin identificar' : origin === 'user' ? 'Importe capturado por el usuario' : 'Supuesto editable de demostración';
+    result.budget.push({ id, label, quantity, installedQuantity, purchasedQuantity, saleMode, unitsPerLot,
+      enteredUnitPrice: price, unitPrice, total, netTotalMxn: quantity === 0 ? 0 : netUnitPrice === null ? null : quantity * netUnitPrice,
+      grossTotalMxn: quantity === 0 ? 0 : grossUnitPrice === null ? null : quantity * grossUnitPrice,
+      taxTreatment, effectiveTaxTreatment, normalizedTaxTreatment: targetTaxTreatment, taxKnown,
+      origin, priceSource, source, supplier, url, sourceUrl: url, consultedAt, consultationDate: consultedAt,
+      quotedAmountMxn: quotedAmount, commerciallyDocumented, legacyQuote, amountFromCatalog: !hasExplicitPrice });
   }
-  for (const [id, label] of [['installation', 'Instalación · entrada editable'], ['extras', 'Otros conceptos · entrada editable']]) result.budget.push({ id, label, quantity: 1, unitPrice: Number(s[id]), total: Number(s[id]), priceSource: 'usuario' });
+  for (const [id, label] of [['installation', 'Instalación · entrada editable'], ['extras', 'Otros conceptos · entrada editable']]) {
+    const price = Number(s[id]);
+    result.budget.push({ id, label, quantity: 1, installedQuantity: 1, purchasedQuantity: 1, saleMode: 'unit', unitsPerLot: 1,
+      enteredUnitPrice: price, unitPrice: price, total: price,
+      netTotalMxn: s.pricesIncludeVAT ? price / taxFactor : price, grossTotalMxn: s.pricesIncludeVAT ? price : price * taxFactor,
+      taxTreatment: targetTaxTreatment, effectiveTaxTreatment: targetTaxTreatment, normalizedTaxTreatment: targetTaxTreatment,
+      taxKnown: true, origin: 'user', priceSource: 'usuario', source: 'Importe capturado por el usuario',
+      supplier: '', url: '', sourceUrl: '', consultedAt: '', consultationDate: '', quotedAmountMxn: null,
+      commerciallyDocumented: false, legacyQuote: false });
+  }
   const missingPrices = result.budget.some(r => r.total === null);
   const knownSubtotal = sum(result.budget.filter(r => r.total !== null).map(r => r.total));
+  const relevantRows = result.budget.filter(r => r.installedQuantity > 0 && (['panel', 'inverter', 'battery'].includes(r.id) || r.total > 0));
+  const unknownTaxRows = relevantRows.filter(r => !r.taxKnown);
+  const undocumentedRows = relevantRows.filter(r => !r.commerciallyDocumented);
   result.economics.knownSubtotalMxn = knownSubtotal;
   result.economics.complete = !missingPrices;
+  result.economics.amountsComplete = !missingPrices;
+  result.economics.taxComplete = unknownTaxRows.length === 0;
+  result.economics.commerciallyDocumented = !missingPrices && unknownTaxRows.length === 0 && undocumentedRows.length === 0;
   result.economics.missingPriceLabels = result.budget.filter(r => r.total === null).map(r => r.label);
+  result.economics.unknownTaxLabels = unknownTaxRows.map(r => r.label);
+  result.economics.undocumentedPriceLabels = undocumentedRows.map(r => r.label);
   if (!missingPrices) {
     const discount = knownSubtotal * Number(s.discountPct) / 100;
     const contingency = (knownSubtotal - discount) * Number(s.contingencyPct) / 100;
@@ -330,7 +411,10 @@ export function calculate(state, catalog = {}) {
     'Autonomía: banco útil completo abasteciendo la demanda crítica constante; no garantiza igual tiempo con otras cargas, temperatura, envejecimiento o arranques.',
     'Ahorro: energía efectivamente autoconsumida del día lectivo × días lectivos × tarifa editable. No se pagan excedentes ni se contabiliza energía de vacaciones como ahorro.',
     'Producción anual FV es potencial del día representativo × 365; autoconsumo anual usa únicamente días lectivos. La batería almacena energía, no genera electricidad adicional.',
-    'Presupuesto preliminar: precios en MXN en una misma base de IVA, según selector. Incluye únicamente conceptos visibles; mantenimiento solo según entrada; recuperación simple sin financiamiento, inflación, reemplazos ni valor residual.',
+    'Presupuesto preliminar: cada partida conserva su precio observado por unidad o lote y se normaliza a la base de IVA del selector. Un precio por lote compra lotes completos: las unidades compradas pueden exceder las instaladas.',
+    'IVA desconocido: se interpreta provisionalmente según el selector global, como hipótesis explícita; no equivale a confirmar el tratamiento fiscal del proveedor. Los registros antiguos sin cotización conservan la aritmética global y se marcan como origen no documentado.',
+    'Importes completos no equivalen a una cotización comercial documentada: se requieren origen de proveedor, nombre, enlace, fecha de consulta y tratamiento de IVA por partida. La aplicación conserva esos datos declarados y no autentica una página ni su vigencia automáticamente.',
+    'Incluye únicamente conceptos visibles; mantenimiento solo según entrada; recuperación simple sin financiamiento, inflación, reemplazos ni valor residual. Instalación y otros conceptos son importes del usuario salvo documentación explícita.',
     'Es un dimensionamiento y cotización preliminares para fines académicos, no un proyecto ejecutivo autorizado para construcción. Comprobaciones pendientes no equivalen a compatibilidad aprobada.'
   ];
   return result;

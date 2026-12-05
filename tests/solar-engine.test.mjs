@@ -164,3 +164,134 @@ test('sin baterías no exige pagar unidades inexistentes', () => {
   near(r.metrics.batteryCount, 0); near(r.metrics.batteryDailyKwh, 0);
   near(r.metrics.batteryUsableAcKwh, 0);
 });
+
+const supplierQuote = (taxTreatment, extra = {}) => ({ origin: 'supplier', taxTreatment, supplier: 'Proveedor de prueba',
+  url: 'https://example.com/oferta-de-prueba', consultedAt: '2026-12-04', saleMode: 'unit', unitsPerLot: 1, ...extra });
+
+test('IVA mixto: 1000 sin IVA + 1160 con IVA suman 2320 brutos en ambas bases del selector', () => {
+  const s = createDemoState();
+  s.settings.pvSeries = 1; s.settings.pvParallel = 1; s.settings.batteryParallel = 0;
+  s.prices = { panel: 1000, inverter: 1160, battery: null };
+  s.quotes.panel = supplierQuote('excluded'); s.quotes.inverter = supplierQuote('included');
+  const gross = calculate(s, catalog);
+  near(gross.metrics.investmentMxn, 2320);
+  near(gross.budget.find(b => b.id === 'panel').unitPrice, 1160);
+  near(gross.budget.find(b => b.id === 'inverter').enteredUnitPrice, 1160);
+  assert.equal(gross.economics.amountsComplete, true);
+  assert.equal(gross.economics.taxComplete, true);
+  assert.equal(gross.economics.commerciallyDocumented, true);
+  s.settings.pricesIncludeVAT = false;
+  const net = calculate(s, catalog);
+  near(net.economics.subtotalMxn, 2000); near(net.economics.vatMxn, 320);
+  near(net.metrics.investmentMxn, 2320);
+  near(net.budget.find(b => b.id === 'inverter').unitPrice, 1000);
+  near(net.budget.find(b => b.id === 'panel').netTotalMxn, 1000);
+  near(net.budget.find(b => b.id === 'inverter').grossTotalMxn, 1160);
+});
+
+test('IVA desconocido produce cifra hipotética y bandera pendiente aunque los importes estén completos', () => {
+  const s = createDemoState(); s.settings.pvSeries = 1; s.settings.pvParallel = 1; s.settings.batteryParallel = 0;
+  s.prices = { panel: 1000, inverter: 1000, battery: null };
+  s.quotes.panel = supplierQuote('unknown'); s.quotes.inverter = supplierQuote('included');
+  const gross = calculate(s, catalog);
+  assert.equal(gross.economics.complete, true);
+  assert.equal(gross.economics.amountsComplete, true);
+  assert.equal(gross.economics.taxComplete, false);
+  assert.equal(gross.economics.commerciallyDocumented, false);
+  near(gross.metrics.investmentMxn, 2000);
+  const panel = gross.budget.find(b => b.id === 'panel');
+  assert.equal(panel.taxTreatment, 'unknown'); assert.equal(panel.effectiveTaxTreatment, 'included');
+  assert.equal(panel.taxKnown, false);
+  assert.ok(gross.economics.unknownTaxLabels.includes(panel.label));
+  s.settings.pricesIncludeVAT = false;
+  const net = calculate(s, catalog);
+  near(net.metrics.investmentMxn, 2160);
+  assert.equal(net.budget.find(b => b.id === 'panel').effectiveTaxTreatment, 'excluded');
+  delete s.quotes;
+  const legacy = calculate(s, catalog);
+  near(legacy.metrics.investmentMxn, 2320);
+  assert.equal(legacy.budget.find(b => b.id === 'panel').legacyQuote, true);
+  assert.equal(legacy.economics.taxComplete, false);
+});
+
+test('oferta por lote: diez módulos instalados compran un lote de 36 y pagan su precio completo', () => {
+  const s = createDemoState(); s.settings.pvSeries = 10; s.settings.pvParallel = 1; s.settings.batteryParallel = 0;
+  s.prices = { panel: 36000, inverter: 10000, battery: null };
+  s.quotes.panel = supplierQuote('included', { saleMode: 'lot', unitsPerLot: 36 });
+  s.quotes.inverter = supplierQuote('included');
+  const r = calculate(s, catalog), p = r.budget.find(b => b.id === 'panel');
+  assert.equal(p.quantity, 1); assert.equal(p.installedQuantity, 10); assert.equal(p.purchasedQuantity, 36);
+  assert.equal(p.saleMode, 'lot'); assert.equal(p.unitsPerLot, 36);
+  near(p.enteredUnitPrice, 36000); near(p.unitPrice, 36000); near(p.total, 36000);
+  near(r.metrics.investmentMxn, 46000);
+  s.settings.pvParallel = 4;
+  const p40 = calculate(s, catalog).budget.find(b => b.id === 'panel');
+  assert.equal(p40.installedQuantity, 40); assert.equal(p40.quantity, 2); assert.equal(p40.purchasedQuantity, 72);
+  near(p40.total, 72000);
+  s.quotes.panel.unitsPerLot = 0;
+  assert.equal(calculate(s, catalog).valid, false);
+});
+
+test('números completos, enlaces vacíos o precios editados nunca se declaran oferta comercial documentada', () => {
+  const s = createDemoState(); s.settings.pvSeries = 1; s.settings.pvParallel = 1; s.settings.batteryParallel = 0;
+  s.prices = { panel: 1000, inverter: 1000, battery: null };
+  s.quotes.panel = supplierQuote('included'); s.quotes.inverter = supplierQuote('included');
+  assert.equal(calculate(s, catalog).economics.commerciallyDocumented, true);
+  s.quotes.panel.url = '';
+  assert.equal(calculate(s, catalog).economics.commerciallyDocumented, false);
+  s.quotes.panel = supplierQuote('included', { quotedAmountMxn: 900 });
+  const edited = calculate(s, catalog);
+  assert.equal(edited.budget.find(b => b.id === 'panel').origin, 'user');
+  assert.equal(edited.budget.find(b => b.id === 'panel').priceSource, 'usuario');
+  assert.equal(edited.economics.commerciallyDocumented, false);
+  s.quotes.panel.quotedAmountMxn = 1000;
+  s.priceOrigins = { panel: 'user' };
+  assert.equal(calculate(s, catalog).budget.find(b => b.id === 'panel').origin, 'user');
+  s.priceOrigins = {}; s.quotes.panel.origin = 'estimate';
+  assert.equal(calculate(s, catalog).economics.commerciallyDocumented, false);
+});
+
+test('borrar un precio es autoritativo aunque exista precio previo en catálogo', () => {
+  const c = structuredClone(catalog);
+  Object.assign(c.panel, { priceMxn: 3550, priceVerified: true, priceTaxIncluded: true, supplier: 'Proveedor de prueba',
+    supplierUrl: 'https://example.com/oferta-de-prueba', consultationDate: '2026-12-04' });
+  const s = createDemoState(); s.settings.batteryParallel = 0;
+  s.prices = { panel: 1000, inverter: 10000, battery: null };
+  for (const blank of [null, '', undefined]) {
+    s.prices.panel = blank;
+    const r = calculate(s, c), p = r.budget.find(b => b.id === 'panel');
+    assert.equal(r.valid, true);
+    assert.equal(p.enteredUnitPrice, null); assert.equal(p.unitPrice, null); assert.equal(p.total, null);
+    assert.equal(p.priceSource, 'pendiente'); assert.equal(p.amountFromCatalog, false);
+    assert.equal(r.metrics.investmentMxn, null); assert.equal(r.metrics.paybackYears, null);
+    assert.equal(r.economics.complete, false); assert.equal(r.economics.amountsComplete, false);
+  }
+  // Omitir la propiedad sí solicita el precio y la procedencia del catálogo;
+  // no se arrastran metadatos de una captura anterior del usuario.
+  delete s.prices.panel; s.priceOrigins = { panel: 'user' };
+  s.quotes.panel = { origin: 'user', taxTreatment: 'unknown', saleMode: 'lot', unitsPerLot: 36 };
+  const fallback = calculate(s, c).budget.find(b => b.id === 'panel');
+  assert.equal(fallback.enteredUnitPrice, 3550);
+  assert.equal(fallback.origin, 'supplier'); assert.equal(fallback.saleMode, 'unit');
+  assert.equal(fallback.taxTreatment, 'included'); assert.equal(fallback.amountFromCatalog, true);
+  assert.equal(fallback.commerciallyDocumented, true);
+});
+
+test('valida tipos booleanos, modo de venta y unidades enteras sin coerciones engañosas', () => {
+  for (const units of [0, -1, 1.5, true, false, '', null]) {
+    const s = createDemoState(); s.quotes.panel.saleMode = 'lot'; s.quotes.panel.unitsPerLot = units;
+    assert.equal(calculate(s, catalog).valid, false, `unidades=${units}`);
+  }
+  for (const saleMode of [true, 'lote', 1]) {
+    const s = createDemoState(); s.quotes.panel.saleMode = saleMode;
+    assert.equal(calculate(s, catalog).valid, false);
+  }
+  for (const key of ['pricesIncludeVAT', 'batteryDispatch']) {
+    const s = createDemoState(); s.settings[key] = 'false';
+    assert.equal(calculate(s, catalog).valid, false);
+  }
+  const s = createDemoState(); s.loads[0].qty = true;
+  assert.equal(calculate(s, catalog).valid, false);
+  s.loads[0].qty = 12; s.prices.panel = true;
+  assert.equal(calculate(s, catalog).valid, false);
+});

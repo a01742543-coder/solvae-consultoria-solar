@@ -1,85 +1,124 @@
 # SOLVAE | Consultoría Solar
 
-Aplicación académica de TE1020 — Análisis de Circuitos Eléctricos.
+Aplicación académica TE1020 — Análisis de Circuitos Eléctricos.
 
-**Responsable:** Roberto Armenta Sarabia · A01742543 · Grupo 302.
+**Roberto Armenta Sarabia · A01742543 · Grupo 302**
 
-## Aplicación
+- Aplicación: https://a01742543-coder.github.io/solvae-consultoria-solar/
+- Código fuente: https://github.com/a01742543-coder/solvae-consultoria-solar
+- Publicación previa, actualizada con la misma demostración: https://solvae-atlas-electrico-mexico.jauntydog2048.chatgpt.site/
 
-El simulador permite editar un inventario de aula, calcular consumo y demanda, dimensionar un arreglo fotovoltaico, revisar un inversor híbrido y banco de baterías, comparar costos y generar una propuesta técnico-comercial PDF desde el navegador. El Atlas Eléctrico del primer avance se conserva en `dist/atlas.html` con sus cinco módulos y datos documentales originales.
+## Qué contiene
 
-La interfaz y el reporte usan el logotipo original de SOLVAE, Montserrat y la paleta #7A0D0D, #C62828, #F5EDE6, #1F1F1F y blanco.
+Simulador de consumo del aula, dimensionamiento FV, comprobaciones eléctricas, banco de baterías, presupuesto, ahorro y generación automática de propuesta PDF. El Atlas del primer avance conserva sus cinco módulos en `dist/atlas.html`.
 
-## Ejemplo editable
+La aplicación y el PDF conservan el logotipo original de SOLVAE, Montserrat y la paleta #7A0D0D, #C62828, #F5EDE6, #1F1F1F y blanco. Photon Labs es el escenario académico, no sustituye la marca del alumno.
 
-- Aula hipotética: 12 luminarias, 20 computadoras portátiles, un proyector, dos ventiladores y un equipo de aire acondicionado. No son mediciones de un aula real.
-- Potencia conectada y demanda según horarios: 3,756 W. Consumo: 20.336 kWh por día lectivo; 220 días/año como supuesto.
-- Recurso solar supuesto: 5 HSP/día y PR 0.80; no se atribuye a una localidad ni a una fuente oficial.
-- Arreglo: 12 Trina TSM-450NEG9R.28, 6S por 2 cadenas, 5.4 kWp.
-- Inversor: Deye SUN-6K-SG01LP1-US. Banco: dos Pylontech US5000 en paralelo, 9.6 kWh nominales.
-- Tarifa de prueba: 3.50 MXN/kWh. No es una tarifa CFE consultada.
-- Panel a 2,500 MXN e inversor a 35,000 MXN son PRECIOS HIPOTÉTICOS. Instalación 12,000, accesorios 8,000 y mantenimiento 1,200 MXN/año también son supuestos.
-- Referencia de batería: 29,900 MXN publicada por Orum Energía, consulta 2026-12-04; IVA pendiente de confirmar.
-- Bajo esos supuestos: inversión 144,800 MXN, beneficio neto anual 14,458.72 MXN y recuperación simple aproximada de 10.01 años. No constituyen una oferta real.
+## Demostración editable y comprobación manual
 
-## Uso
+El aula es hipotética: 12 luminarias, 20 portátiles, un proyector, dos ventiladores y aire acondicionado. Inventario, horarios, 220 días lectivos, HSP de 5, PR 0.80 y tarifa de 3.50 MXN/kWh son supuestos editables, no mediciones ni una tarifa CFE consultada.
 
-1. Abrir la URL pública y entrar a **Consumo del aula**. Cambiar cantidad, potencia, horas u horario; los resultados se actualizan al escribir/confirmar.
-2. Ajustar HSP, rendimiento, series/paralelos y almacenamiento en **Sistema solar**.
-3. Consultar **Verificación eléctrica**. Una configuración incompatible genera una alerta; un dato faltante sigue pendiente.
-4. Editar costos y tarifa en **Presupuesto y ahorro**. Se muestran subtotal, descuentos, contingencia, IVA y total.
-5. En **Propuesta PDF**, descargar o abrir el documento para imprimir. El reporte usa una copia coherente de las entradas y los resultados actuales.
-6. **Guardar caso** exporta un JSON. **Abrir caso** recupera sus entradas. **Restablecer** vuelve a la demostración.
+| Resultado | Valor del ejemplo |
+| --- | ---: |
+| Potencia conectada y máxima simultánea según horarios | 3,756 W |
+| Consumo por día lectivo | 20.336 kWh |
+| Consumo anual, 220 días | 4,473.92 kWh |
+| Arreglo | 10 LONGi LR7-60HVHL-540M, 10S × 1P |
+| Potencia FV | 5.40 kWp |
+| Vmp / Imp STC por cadena | 371.10 V / 14.55 A |
+| Voc STC / Voc a celda de 0 °C | 448.80 V / 471.24 V |
+| Inversor | Deye SUN-8K-SG01LP1-US, 8 kW |
+| Banco | 2 Pylontech US5000 en paralelo, sin serie |
+| Energía nominal / útil DC del banco | 9.60 / 9.12 kWh |
+| Autonomía con banco lleno y carga crítica constante | 5.49 h |
+| Inversión con el escenario de IVA del 16% | 209,478.06 MXN |
+| Beneficio neto anual con mantenimiento supuesto | 14,458.72 MXN |
+| Recuperación simple | 14.49 años |
 
-Los cálculos y la generación del PDF ocurren en el navegador, sin base de datos ni servicios externos de cálculo. Las entradas se guardan localmente en el navegador; el JSON permite trasladarlas. Fuentes, logotipo, biblioteca PDF y fichas descargadas están incluidas en la aplicación. Los enlaces externos a fabricantes/proveedores requieren conexión.
+Comprobaciones independientes:
 
-## Fuentes y pendientes
+- Consumo: suma de cantidad × W × h / 1,000 = 20.336 kWh/día.
+- Potencia FV: 10 × 540 W = 5,400 Wp.
+- Voc frío: 10 × 44.88 × [1 + (−0.002) × (0 − 25)] = 471.24 V, menor que 500 V del inversor.
+- Presupuesto: 10 × 3,525.23 + 81,936 × 1.16 + 2 × 29,590 + 12,000 + 8,000 = 209,478.06 MXN.
+- Beneficio neto: 4,473.92 × 3.50 − 1,200 = 14,458.72 MXN/año.
 
-`dist/solar/catalog.json` conserva URLs, instituciones, año/página disponibles y fecha de consulta. Los valores técnicos proceden de Trina, Deye y Pylontech. El precio de batería procede del proveedor indicado. No se utilizan datos de tiendas para reemplazar las especificaciones del fabricante.
+El modelo no asigna a Vmp el coeficiente de Voc. La autonomía parte de banco lleno y no equivale al estado de carga garantizado durante un corte real.
 
-Antes de considerar una propuesta para un caso real deben completarse:
+## Referencias comerciales
 
-- Cotizaciones verificables en MXN para panel e inversor; confirmación de IVA, disponibilidad, instalación y accesorios.
-- Coeficiente o curva oficial de Vmp para validar temperatura alta; no se sustituye por el coeficiente Voc.
-- Confirmación de firmware y comunicación CAN/BMS del conjunto Deye/Pylontech.
-- Reparto de cargas por ramal de 120 V, factores de potencia, arranques, temperatura y límites reales de operación.
-- Estudio solar del sitio, sombras, orientación, protecciones, conductores, estructura y requisitos de instalación/interconexión.
+Precios observados el **4 de diciembre de 2026**, sujetos a confirmación del proveedor. No son una orden de compra ni una oferta irrevocable de SOLVAE.
 
-El PDF conserva la palabra **BORRADOR** cuando hay verificaciones pendientes o fallidas. Esta es una propuesta preliminar académica, no un proyecto ejecutivo autorizado para construcción.
+| Equipo exacto | Referencia por pieza | Proveedor y tratamiento |
+| --- | ---: | --- |
+| LONGi LR7-60HVHL-540M, SKU LR760HVHL540M | 3,525.23 MXN | [Link Energy](https://linkenergy.mx/products/242558), IVA incluido |
+| Deye SUN-8K-SG01LP1-US, SKU SUN8KSG01LP1US | 81,936 MXN | [SS Jagarter](https://www.ssjagarter.com.mx/Inversor-Hibrido-para-Interconexi-n-a-la-Red-El-ctrica-de-CFE-de-8-kW-con-Salida-de-220-Vca-,220459_66419), más IVA |
+| Pylontech US5000 | 29,590 MXN | [Enertik México](https://enertik.com/mx/tienda/sistemas-de-almacenamiento/baterias-de-litio/bateria-de-litio-pylontech-48v-4800wh-us5000/), IVA incluido |
 
-## Comprobación técnica
+El proveedor de baterías publicaba una unidad; el banco de dos requiere confirmar plazo y existencias. La tasa de IVA se configura en el escenario. Instalación de 12,000, accesorios de 8,000 y mantenimiento de 1,200 MXN/año son estimaciones editables; flete y conceptos omitidos requieren cotización.
+
+Cada partida conserva importe observado, origen, presentación por pieza/lote, proveedor, URL, fecha y tratamiento de IVA. El motor normaliza importes con/sin IVA antes de sumarlos. Importes completos no implican una cotización completamente documentada. Cambiar un precio o su referencia lo identifica como dato del usuario.
+
+Las seis fotografías recibidas de compañeros se muestran como comparativo documental en el catálogo. Son **pallets completos**: el promedio aritmético por panel no acredita venta individual a ese precio. Fecha de recepción: 2026-12-04; fecha y vigencia de la oferta sin verificar. No se aplican automáticamente a otro modelo ni al presupuesto seleccionado.
+
+## Uso y pruebas de la aplicación
+
+1. En **Consumo del aula**, editar cantidades, W, horas e inicio; se recalculan demanda y energía.
+2. En **Sistema solar**, cambiar HSP, PR, series/paralelos y batería. La sugerencia por energía conserva las revisiones pendientes.
+3. En **Verificación eléctrica**, revisar valores que cumplen, fallos y datos pendientes. Por ejemplo, aumentar paneles en serie puede rebasar el máximo DC y debe generar un fallo.
+4. En **Presupuesto y ahorro**, editar cotizaciones, IVA y tarifa. Una oferta por lote compra lotes completos, con unidades instaladas y adquiridas separadas.
+5. En **Propuesta PDF**, descargar o abrir para imprimir. El mismo motor y una copia coherente de los datos actuales alimentan el documento.
+6. **Guardar caso**, **Abrir caso** y **Restablecer** permiten conservar, trasladar y comparar escenarios. Casos del catálogo anterior migran el inventario, conservando la nueva selección de equipos para evitar mezclar fichas y precios.
+7. Abrir **Explorar Atlas Eléctrico** para consultar el avance original.
+
+Los cálculos, fuentes, logotipo, biblioteca PDF y archivos técnicos incluidos funcionan desde el navegador, sin base de datos. Los enlaces a proveedores y fichas externas requieren conexión. Las copias PDF Deye no están incluidas: el servidor devolvió 403 a la descarga; se conserva el enlace oficial que pudo consultarse.
+
+## Alcance de la validación técnica
+
+Las especificaciones proceden de LONGi, Deye y Pylontech. `dist/solar/catalog.json` conserva institución, documento, año/página disponibles y fecha de consulta. Para los datos eléctricos prevalece la ficha del fabricante sobre el texto comercial.
+
+La propuesta académica es preliminar. Se muestran por separado la documentación comercial y la compatibilidad eléctrica. Siguen condicionadas a una instalación concreta:
+
+- Vmp a alta temperatura: falta coeficiente o curva oficial, sin reemplazarlo por βVoc.
+- Balance por ramal de 120 V, factor de potencia y arranques reales de motores.
+- Revisión del inversor vendido frente a la ficha actual; firmware y comunicación CAN/BMS Deye/Pylontech según lista oficial.
+- Recurso solar del sitio, sombras, orientación, temperatura, protecciones, conductores, estructura e interconexión.
+- Confirmación de precios, plazo, flete e instalación. Las fotografías no sustituyen estas verificaciones.
+
+Estos límites no se borran del PDF para aparentar que la instalación está aprobada. Un fallo de configuración o un importe faltante permanece visible. El documento no es un proyecto ejecutivo autorizado para construcción.
+
+## Comprobaciones reproducibles
 
 ```bash
-node --test tests/solar-engine.test.mjs
+node --test tests/solar-engine.test.mjs tests/case-io.test.mjs
 node tests/generate-demo-pdf.mjs dist/solar/catalog.json /tmp/SOLVAE_Demo.pdf
 ```
 
-Las 14 pruebas del motor verifican energía/potencia, horarios fraccionarios, MPPT, temperatura, baterías, balance horario, límites de potencia, precios ausentes, IVA y recuperación. El balance usa SOC periódico y no regala carga inicial de batería ni remunera excedentes. El generador de prueba es el mismo que utiliza el navegador.
+Las pruebas cubren consumo/potencia, horarios fraccionarios, MPPT, temperatura, baterías, balance horario, precios ausentes, IVA mixto, compra por lotes, recuperación y conservación de casos. El balance usa SOC periódico: no regala una carga inicial ni remunera excedentes. La generación de prueba utiliza el mismo generador PDF que el navegador.
 
-La interfaz también fue comprobada en navegador: edición de equipos y recálculo, alertas de configuración, descarga PDF y vistas de 390 y 810 px. Esto no sustituye la prueba del alumno desde incógnito y otro dispositivo físico.
+El alumno debe comprobar además acceso desde incógnito y otro dispositivo físico; una emulación de pantalla móvil no sustituye esa prueba.
 
-## Publicar en GitHub Pages
+## Publicación y entrega
 
-El repositorio incluye `.github/workflows/pages.yml`, que publica `dist/` sin compilación y sin credenciales de terceros. En GitHub, seleccionar **Settings → Pages → Source: GitHub Actions** y ejecutar **Publicar SOLVAE en GitHub Pages**. El enlace definitivo debe tomarse de la ejecución exitosa y verificarse antes de entregar.
+`.github/workflows/pages.yml` publica `dist/` en GitHub Pages mediante GitHub Actions. El repositorio no necesita compilación ni base de datos.
 
-Guía oficial: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
-
-Se entregan la URL pública de GitHub Pages y la URL de este repositorio, además de nombre, matrícula, grupo y marca. No dar por terminada la entrega mientras la publicación no esté verificada.
+Para Canvas: nombre, matrícula, grupo, marca **SOLVAE | Consultoría Solar**, URL pública de GitHub Pages y URL del repositorio. El profesor puede modificar el caso y generar el PDF desde la aplicación. El envío de la actividad en Canvas lo realiza el alumno.
 
 ## Organización
 
 ```text
 dist/index.html           Interfaz principal
 dist/solar/app.js         Controles y visualizaciones
-dist/solar/engine.js      Motor de cálculo independiente
-dist/solar/demo.js        Supuestos iniciales de demostración
-dist/solar/catalog.json   Componentes y fuentes verificables
-dist/solar/report.js      PDF automático
-dist/solar/assets/        Marca, fuentes y fichas técnicas
+dist/solar/case-io.js     Importación y validación de casos
+dist/solar/engine.js      Motor físico y económico
+dist/solar/demo.js        Escenario inicial y referencias comerciales
+dist/solar/catalog.json   Componentes y procedencia
+dist/solar/report.js      Propuesta PDF automática
+dist/solar/assets/        Marca, fuentes, fichas y fotografías de referencia
 dist/solar/vendor/        jsPDF y licencia
 dist/atlas.html           Atlas del primer avance
 dist/datos/               Geometrías estatales del Atlas
-tests/                   Comprobaciones del motor y PDF
+tests/                   Comprobaciones reproducibles
 ```
 
-Montserrat se distribuye con su licencia OFL. jsPDF se distribuye con su licencia MIT. Los documentos y logotipos de terceros mantienen sus derechos y procedencia.
+Montserrat se distribuye con licencia OFL; jsPDF, con licencia MIT. Documentos, marcas y fotografías de terceros conservan su procedencia y derechos.

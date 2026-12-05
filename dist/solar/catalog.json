@@ -23,67 +23,86 @@
     ]
   },
   "pending": [
-    "Precio y proveedor MXN de panel de variante exacta.",
-    "Precio público MXN y disponibilidad del inversor.",
-    "Confirmación de IVA de precio de batería.",
-    "Coeficiente Vmp térmico o curva oficial para las temperaturas extremas.",
-    "Instalación, protecciones, rack, cables y accesorios cotizados."
+    "Confirmar disponibilidad y revisión del inversor ofertado, existencias de dos baterías y costos de envío.",
+    "Coeficiente Vmp térmico o curva oficial para la temperatura extrema de diseño.",
+    "Comprobar distribución por ramal, arranques, factores de potencia y configuración CAN/BMS de la instalación real.",
+    "Instalación, protecciones, rack, cables, accesorios y mantenimiento conservan estimaciones editables; obtener desglose de un instalador."
   ],
   "panel": {
-    "id": "trina-450neg9r28",
+    "id": "longi-lr7-60hvhl-540m",
     "type": "panel",
-    "brand": "Trina Solar",
-    "model": "TSM-450NEG9R.28",
-    "name": "Trina Solar Vertex S+ 450 W",
-    "sourceUrl": "https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf",
-    "supplierUrl": null,
-    "priceMxn": null,
-    "priceVerified": false,
+    "brand": "LONGi",
+    "manufacturer": "LONGi",
+    "model": "LR7-60HVHL-540M",
+    "commercialSku": "LR760HVHL540M",
+    "name": "LONGi Hi-MO X10 Guardian Light Design 540 W",
+    "sourceUrl": "https://static.longi.com/LR_7_60_HVHL_535_560_M_30_30_and_15_Frame_Guardian_Light_Design_BGV_03_20250722_EN_30bcbac989.pdf",
+    "supplierUrl": "https://linkenergy.mx/products/242558",
+    "supplier": "Link Energy",
+    "priceMxn": 3525.23,
+    "priceVerified": true,
+    "priceTaxIncluded": true,
+    "priceCurrency": "MXN",
     "consultationDate": "2026-12-04",
+    "pmpW": 540,
+    "vmpV": 37.11,
+    "impA": 14.55,
+    "vocV": 44.88,
+    "iscA": 15.25,
+    "betaVocPct": -0.2,
+    "betaVmpPct": null,
+    "lengthMm": 1990,
+    "widthMm": 1134,
+    "maxSeriesFuseA": 25,
+    "noctVmpV": 35.26,
+    "noctVocV": 42.66,
+    "noctPmpW": 411,
+    "noctCellTempC": 45,
     "limitations": [
-      "Precio MXN y proveedor mexicano de esta variante exacta pendientes de verificar.",
-      "No hay coeficiente térmico Vmp en la ficha; no sustituirlo por el coeficiente de Voc.",
-      "Los valores NOCT no garantizan Vmp a cualquier temperatura extrema de diseño."
+      "La ficha BGV03 tiene prioridad sobre textos comerciales que difieren en cargas mecánicas.",
+      "Vmp 37.11 V y Voc 44.88 V son magnitudes distintas; 44.88 V del título comercial no es Vmp.",
+      "No se publica coeficiente térmico Vmp. NOCT no acredita Vmp a cualquier temperatura extrema.",
+      "Precio por una pieza; no se utiliza el promedio de un pallet como oferta unitaria."
     ],
-    "manufacturer": "Trina Solar",
     "sources": [
       {
-        "id": "trina-2026",
-        "institution": "Trina Solar",
-        "title": "Vertex S+ TSM-NEG9R.28, ficha TSM_EN_2026_A",
-        "year": 2026,
-        "url": "https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf",
+        "id": "longi-2025",
+        "institution": "LONGi Green Energy Technology Co., Ltd.",
+        "title": "LR7-60HVHL 535–560M, Guardian Light Design, BGV03 20250722",
+        "year": 2025,
+        "url": "https://static.longi.com/LR_7_60_HVHL_535_560_M_30_30_and_15_Frame_Guardian_Light_Design_BGV_03_20250722_EN_30bcbac989.pdf",
         "page": 2,
         "consultationDate": "2026-12-04"
+      },
+      {
+        "id": "linkenergy-price",
+        "institution": "Link Energy",
+        "title": "LONGi LR760HVHL540M · precio unitario MXN con IVA",
+        "url": "https://linkenergy.mx/products/242558",
+        "year": null,
+        "page": null,
+        "consultationDate": "2026-12-04",
+        "dateNote": "Página sin fecha editorial. Precio observado 3,525.23 MXN por pieza; IVA 16% incluido. No es el promedio del pallet fotografiado."
       }
-    ],
-    "pmpW": 450,
-    "vmpV": 44.6,
-    "impA": 10.09,
-    "vocV": 52.9,
-    "iscA": 10.74,
-    "betaVocPct": -0.24,
-    "betaVmpPct": null,
-    "lengthMm": 1762,
-    "widthMm": 1134
+    ]
   },
   "inverter": {
-    "id": "deye-6k-sg01lp1-us",
+    "id": "deye-8k-sg01lp1-us",
     "type": "inverter",
     "brand": "Deye",
-    "model": "SUN-6K-SG01LP1-US",
-    "name": "Deye híbrido fase dividida 6 kW",
+    "model": "SUN-8K-SG01LP1-US",
+    "name": "Deye híbrido fase dividida 8 kW",
     "sourceUrl": "https://www.deyeinverter.com/deyeinverter/2026/09/14/BDatasheetSUN-5-8KK-SG01LP1-US20260911en.pdf",
-    "supplierUrl": "https://shop.solarity.lat/inversores_c10900626997462/inversores-hibridos_c10900626997645/split-phase-6kw-hybrid-inverter-48v-2mppt-wifi-plug-included-us-5-years-warranty_p5276",
-    "priceMxn": null,
-    "priceVerified": false,
+    "supplierUrl": "https://www.ssjagarter.com.mx/Inversor-Hibrido-para-Interconexi-n-a-la-Red-El-ctrica-de-CFE-de-8-kW-con-Salida-de-220-Vca-,220459_66419",
+    "priceMxn": 81936,
+    "priceVerified": true,
     "consultationDate": "2026-12-04",
     "limitations": [
-      "Precio MXN no visible públicamente: proveedor solicita inicio de sesión.",
-      "La página del proveedor contiene descripción y tabla genéricas de 5 kW junto al código 6 kW; se usa únicamente para existencia comercial y NO para especificaciones.",
-      "Especificaciones tomadas exclusivamente del fabricante.",
-      "La eficiencia máxima no equivale a eficiencia constante; usar una eficiencia de simulación explícita.",
-      "El reparto por fase y las capacidades de arranque reales requieren revisión de cargas y manual."
+      "Precio público observado en MXN más IVA; no se garantiza disponibilidad ni se incluye flete.",
+      "SKU comercial SUN8KSG01LP1US corresponde al modelo SUN-8K-SG01LP1-US. Confirmar revisión del equipo ofertado contra ficha 2026 antes de comprar.",
+      "El proveedor titula salida 220 V; para especificaciones se usa exclusivamente la ficha del fabricante de fase dividida 120/240 V, con opción 208 V. Confirmar la red real.",
+      "La eficiencia máxima no equivale a eficiencia constante; 0.95 es un supuesto de simulación.",
+      "El balance por ramal y los arranques requieren revisar circuitos, placas y manual del equipo concreto."
     ],
     "manufacturer": "Deye",
     "sources": [
@@ -108,6 +127,16 @@
         "dateNote": "Página sin fecha editorial; se conserva fecha de consulta."
       },
       {
+        "id": "ssjagarter-price",
+        "institution": "SS Jagarter",
+        "title": "Deye SUN8KSG01LP1US · referencia comercial mexicana",
+        "url": "https://www.ssjagarter.com.mx/Inversor-Hibrido-para-Interconexi-n-a-la-Red-El-ctrica-de-CFE-de-8-kW-con-Salida-de-220-Vca-,220459_66419",
+        "year": null,
+        "page": null,
+        "consultationDate": "2026-12-04",
+        "dateNote": "Página sin fecha editorial. Precio observado 81,936 MXN + IVA. El 16% usado al calcular es la tasa editable del escenario; la página no indica una tasa. Confirmar revisión, existencia, flete y precio al comprar."
+      },
+      {
         "id": "pylon-compat",
         "institution": "Pylon Technologies Co., Ltd.",
         "title": "Compatibility List of Pylontech ESS and Inverters Ver.2.35, actualización 2025-01-21",
@@ -117,9 +146,9 @@
         "consultationDate": "2026-12-04"
       }
     ],
-    "acW": 6000,
-    "surgeW": 12000,
-    "maxPvW": 7800,
+    "acW": 8000,
+    "surgeW": 16000,
+    "maxPvW": 10400,
     "maxDcV": 500,
     "mpptMinV": 150,
     "mpptMaxV": 425,
@@ -127,20 +156,20 @@
     "mpptCount": 2,
     "operatingCurrentA": [
       26,
-      13
+      26
     ],
     "shortCircuitA": [
       44,
-      22
+      44
     ],
     "maxStringsByMppt": [
       2,
-      1
+      2
     ],
     "batteryMinV": 40,
     "batteryMaxV": 60,
-    "maxDischargeA": 135,
-    "maxChargeA": 135,
+    "maxDischargeA": 190,
+    "maxChargeA": 190,
     "acVoltageOptions": [
       120,
       240,
@@ -149,7 +178,12 @@
     "frequencyHz": 60,
     "efficiency": 0.95,
     "efficiencyIsAssumption": true,
-    "maxEfficiency": 0.976
+    "maxEfficiency": 0.976,
+    "supplier": "SS Jagarter",
+    "priceTaxIncluded": false,
+    "priceCurrency": "MXN",
+    "fullLoadMpptMinV": 200,
+    "fullLoadMpptMaxV": 425
   },
   "battery": {
     "id": "pylontech-us5000",
@@ -158,19 +192,19 @@
     "model": "US5000",
     "name": "Pylontech US5000 LiFePO4 4.8 kWh",
     "sourceUrl": "https://en.pylontech.com.cn/profile/upload/2024/09/25/RESS-Installation%20Manual-US5000%20US5000-B%205PMPA08-00219_V1.0_20240925124144A058.pdf",
-    "supplierUrl": "https://orumenergia.com.mx/productos/bateria-de-litio-pylontech-us5000",
-    "priceMxn": 29900,
+    "supplierUrl": "https://enertik.com/mx/tienda/sistemas-de-almacenamiento/baterias-de-litio/bateria-de-litio-pylontech-48v-4800wh-us5000/",
+    "priceMxn": 29590,
     "priceVerified": true,
-    "priceTaxIncluded": null,
+    "priceTaxIncluded": true,
     "priceCurrency": "MXN",
-    "supplier": "Orum Energía",
+    "supplier": "Enertik México",
     "consultationDate": "2026-12-04",
     "limitations": [
       "No conectar módulos US5000 en serie.",
       "DoD de 95% condicionado al protocolo BMS Pylontech compatible.",
       "Corrientes nominales sujetas a temperatura de celda de 10–40 °C; fuera de rango hay reducción.",
-      "El precio público es 29,900 MXN; IVA no especificado, no sumarlo o declararlo incluido automáticamente.",
-      "El proveedor usa W al describir almacenamiento; para capacidad se usan únicamente Wh/kWh del manual del fabricante."
+      "Precio observado 29,590 MXN por unidad con IVA incluido; no volver a agregarlo.",
+      "Disponibilidad publicada: una unidad. El banco propuesto de dos requiere confirmar suministro."
     ],
     "manufacturer": "Pylontech",
     "sources": [
@@ -195,15 +229,24 @@
         "consultationDate": "2026-12-04"
       },
       {
-        "id": "orum-price",
-        "institution": "Orum Energía",
-        "title": "Batería de litio PYLONTECH US5000 — precio público",
+        "id": "enertik-price",
+        "institution": "Enertik México",
+        "title": "Pylontech US5000 · precio público con IVA",
+        "url": "https://enertik.com/mx/tienda/sistemas-de-almacenamiento/baterias-de-litio/bateria-de-litio-pylontech-48v-4800wh-us5000/",
         "year": null,
-        "url": "https://orumenergia.com.mx/productos/bateria-de-litio-pylontech-us5000",
         "page": null,
         "consultationDate": "2026-12-04",
-        "publicationDate": null,
-        "dateNote": "Página sin fecha editorial; se conserva fecha de consulta."
+        "dateNote": "Página sin fecha editorial. Precio observado 29,590 MXN con IVA. El sitio mostraba una unidad; el banco de dos requiere confirmar existencias y plazo."
+      },
+      {
+        "id": "enertik-terms",
+        "institution": "Enertik México",
+        "title": "Condiciones generales · moneda de los precios",
+        "url": "https://enertik.com/mx/condiciones-generales/",
+        "year": null,
+        "page": null,
+        "consultationDate": "2026-12-04",
+        "dateNote": "Página sin fecha editorial. Confirma precios en pesos mexicanos. Oferta y existencias sujetas a confirmación del proveedor."
       }
     ],
     "nominalV": 48,
@@ -223,13 +266,23 @@
   },
   "sources": [
     {
-      "id": "trina-2026",
-      "institution": "Trina Solar",
-      "title": "Vertex S+ TSM-NEG9R.28, ficha TSM_EN_2026_A",
-      "year": 2026,
-      "url": "https://www-cdn.trinasolar.com/wwwstorage/sites/7/eu-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web-260224-datasheet-vertex-s-neg9r.28-en-2026-a-web.pdf",
+      "id": "longi-2025",
+      "institution": "LONGi Green Energy Technology Co., Ltd.",
+      "title": "LR7-60HVHL 535–560M, Guardian Light Design, BGV03 20250722",
+      "year": 2025,
+      "url": "https://static.longi.com/LR_7_60_HVHL_535_560_M_30_30_and_15_Frame_Guardian_Light_Design_BGV_03_20250722_EN_30bcbac989.pdf",
       "page": 2,
       "consultationDate": "2026-12-04"
+    },
+    {
+      "id": "linkenergy-price",
+      "institution": "Link Energy",
+      "title": "LONGi LR760HVHL540M · precio unitario MXN con IVA",
+      "url": "https://linkenergy.mx/products/242558",
+      "year": null,
+      "page": null,
+      "consultationDate": "2026-12-04",
+      "dateNote": "Página sin fecha editorial. Precio observado 3,525.23 MXN por pieza; IVA 16% incluido. No es el promedio del pallet fotografiado."
     },
     {
       "id": "deye-2026",
@@ -252,6 +305,16 @@
       "dateNote": "Página sin fecha editorial; se conserva fecha de consulta."
     },
     {
+      "id": "ssjagarter-price",
+      "institution": "SS Jagarter",
+      "title": "Deye SUN8KSG01LP1US · referencia comercial mexicana",
+      "url": "https://www.ssjagarter.com.mx/Inversor-Hibrido-para-Interconexi-n-a-la-Red-El-ctrica-de-CFE-de-8-kW-con-Salida-de-220-Vca-,220459_66419",
+      "year": null,
+      "page": null,
+      "consultationDate": "2026-12-04",
+      "dateNote": "Página sin fecha editorial. Precio observado 81,936 MXN + IVA. El 16% usado al calcular es la tasa editable del escenario; la página no indica una tasa. Confirmar revisión, existencia, flete y precio al comprar."
+    },
+    {
       "id": "pylon-manual",
       "institution": "Pylon Technologies Co., Ltd.",
       "title": "US5000/US5000-B Operation Manual V1.0, 5PMPA08-00219",
@@ -272,15 +335,100 @@
       "consultationDate": "2026-12-04"
     },
     {
-      "id": "orum-price",
-      "institution": "Orum Energía",
-      "title": "Batería de litio PYLONTECH US5000 — precio público",
+      "id": "enertik-price",
+      "institution": "Enertik México",
+      "title": "Pylontech US5000 · precio público con IVA",
+      "url": "https://enertik.com/mx/tienda/sistemas-de-almacenamiento/baterias-de-litio/bateria-de-litio-pylontech-48v-4800wh-us5000/",
       "year": null,
-      "url": "https://orumenergia.com.mx/productos/bateria-de-litio-pylontech-us5000",
       "page": null,
       "consultationDate": "2026-12-04",
-      "publicationDate": null,
-      "dateNote": "Página sin fecha editorial; se conserva fecha de consulta."
+      "dateNote": "Página sin fecha editorial. Precio observado 29,590 MXN con IVA. El sitio mostraba una unidad; el banco de dos requiere confirmar existencias y plazo."
+    },
+    {
+      "id": "enertik-terms",
+      "institution": "Enertik México",
+      "title": "Condiciones generales · moneda de los precios",
+      "url": "https://enertik.com/mx/condiciones-generales/",
+      "year": null,
+      "page": null,
+      "consultationDate": "2026-12-04",
+      "dateNote": "Página sin fecha editorial. Confirma precios en pesos mexicanos. Oferta y existencias sujetas a confirmación del proveedor."
+    }
+  ],
+  "revision": "solar-commercial-2026-12-04",
+  "changeNote": "Demostración actualizada: 10 LONGi de 540 W en una cadena, Deye de 8 kW y dos US5000. Las referencias comerciales por pieza reemplazan los precios hipotéticos de equipos.",
+  "referenceOffers": [
+    {
+      "brand": "LEAPTON",
+      "pmpW": 660,
+      "saleMode": "lot",
+      "unitsPerLot": 37,
+      "lotPriceMxn": 88186.89,
+      "taxTreatment": "excluded",
+      "receivedAt": "2026-12-04",
+      "offerDate": null,
+      "imageUrl": "solar/assets/referencias/panel-lote-01.webp",
+      "status": "Referencia fotográfica; vigencia y condiciones no verificadas. Los precios difieren en la fotografía general. No se usa en el presupuesto seleccionado."
+    },
+    {
+      "brand": "LEAPTON",
+      "pmpW": 620,
+      "saleMode": "lot",
+      "unitsPerLot": 37,
+      "lotPriceMxn": 75834.75,
+      "taxTreatment": "excluded",
+      "receivedAt": "2026-12-04",
+      "offerDate": null,
+      "imageUrl": "solar/assets/referencias/panel-lote-02.webp",
+      "status": "Referencia fotográfica; vigencia y condiciones no verificadas. Los precios difieren en la fotografía general. No se usa en el presupuesto seleccionado."
+    },
+    {
+      "brand": "LONGi Light Design",
+      "pmpW": 540,
+      "saleMode": "lot",
+      "unitsPerLot": 36,
+      "lotPriceMxn": 89929.33,
+      "taxTreatment": "excluded",
+      "receivedAt": "2026-12-04",
+      "offerDate": null,
+      "imageUrl": "solar/assets/referencias/panel-lote-03.webp",
+      "status": "Referencia fotográfica; vigencia y condiciones no verificadas. Los precios difieren en la fotografía general. No se usa en el presupuesto seleccionado."
+    },
+    {
+      "brand": "LONGi Explorer",
+      "pmpW": 645,
+      "saleMode": "lot",
+      "unitsPerLot": 36,
+      "lotPriceMxn": 82489.05,
+      "taxTreatment": "excluded",
+      "receivedAt": "2026-12-04",
+      "offerDate": null,
+      "imageUrl": "solar/assets/referencias/panel-lote-04.webp",
+      "status": "Referencia fotográfica; vigencia y condiciones no verificadas. Los precios difieren en la fotografía general. No se usa en el presupuesto seleccionado."
+    },
+    {
+      "brand": "LEAPTON",
+      "pmpW": 730,
+      "saleMode": "lot",
+      "unitsPerLot": 34,
+      "lotPriceMxn": 80148.23,
+      "taxTreatment": "excluded",
+      "receivedAt": "2026-12-04",
+      "offerDate": null,
+      "imageUrl": "solar/assets/referencias/panel-lote-05.webp",
+      "status": "Referencia fotográfica; vigencia y condiciones no verificadas. Los precios difieren en la fotografía general. No se usa en el presupuesto seleccionado."
+    },
+    {
+      "brand": "LONGi Antidust",
+      "pmpW": 645,
+      "saleMode": "lot",
+      "unitsPerLot": 35,
+      "lotPriceMxn": 80119.18,
+      "taxTreatment": "excluded",
+      "receivedAt": "2026-12-04",
+      "offerDate": null,
+      "imageUrl": "solar/assets/referencias/panel-lote-06.webp",
+      "status": "Referencia fotográfica; vigencia y condiciones no verificadas. Los precios difieren en la fotografía general. No se usa en el presupuesto seleccionado."
     }
   ]
 }
