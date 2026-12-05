@@ -7,15 +7,16 @@
   <meta name="description" content="SOLVAE: simulador académico editable para dimensionar y cotizar un sistema solar para un aula y generar una propuesta PDF.">
   <title>SOLVAE | Simulador solar del aula</title>
   <link rel="icon" href="solar/assets/logo-solvae.png">
-  <link rel="stylesheet" href="solar/style.css?v=catalogo2">
+  <link rel="stylesheet" href="solar/style.css?v=estudio3">
   <script src="solar/vendor/jspdf.umd.min.js" defer></script>
-  <script type="module" src="solar/app.js?v=catalogo2"></script>
+  <script type="module" src="solar/app.js?v=estudio3"></script>
 </head>
 <body>
   <a class="skip" href="#workspace">Saltar al contenido</a>
   <aside class="sidebar" aria-label="Navegación principal">
     <a class="brand" href="./index.html" aria-label="SOLVAE, inicio"><img src="solar/assets/logo-solvae.png" alt="Logotipo original SOLVAE: panel solar y sol rojos"><span><b>SOLVAE</b><small>CONSULTORÍA SOLAR</small></span></a>
     <p class="nav-label">ESTUDIO FOTOVOLTAICO</p>
+    <label class="mobile-sections" for="section-select">Ir a sección<select id="section-select"></select></label>
     <nav id="navigation" aria-label="Secciones del simulador">
       <button data-tab="resumen" aria-current="page"><span data-icon="dashboard"></span>Resumen del proyecto</button>
       <button data-tab="aula"><span data-icon="building"></span>Consumo del aula</button>

@@ -261,18 +261,26 @@ export function calculate(state, catalog = {}) {
     add('battery-current', 'Corriente continua de respaldo', dcCurrentNeeded <= Number(bat.maxContinuousA) * bP && dcCurrentNeeded <= Number(inv.maxDischargeA), dcCurrentNeeded !== null && required([bat.maxContinuousA, inv.maxDischargeA]),
       `A demanda completa se requieren ${formatNumber(dcCurrentNeeded)} A DC; el banco y el inversor admiten esta corriente.`,
       `Se requieren ${formatNumber(dcCurrentNeeded)} A DC a tensión mínima; supera el límite del banco o inversor.`);
-    add('battery-autonomy', 'Autonomía de cargas críticas', metrics.autonomyHours >= Number(s.autonomyHours), metrics.autonomyHours !== null,
-      `${formatNumber(metrics.autonomyHours)} h a ${formatNumber(metrics.criticalW / 1000)} kW críticos constantes; objetivo ${s.autonomyHours} h.`,
-      `Autonomía estimada ${formatNumber(metrics.autonomyHours)} h inferior al objetivo ${s.autonomyHours} h.`);
     check('battery-protocol', 'Compatibilidad de modelo y comunicación', bat.compatibilityVerified === true ? 'pass' : 'pending', bat.compatibilityVerified === true ? (bat.compatibilityNote || 'Pareja inversor-batería documentada; aplicar protocolo y versiones indicados por fabricante.') : bat.compatibilityDocumented === true ? (bat.compatibilityNote || 'La familia inversor-batería aparece en lista oficial; falta verificar firmware, protocolo y configuración del equipo concreto. El caso es de demostración.') : 'Se requiere lista oficial de compatibilidad y configuración de comunicación/BMS. Coincidir en voltaje no es suficiente.');
     add('battery-capacity', 'Capacidad útil documentada', usefulOne !== null, usefulOne !== null,
       `Banco: ${formatNumber(metrics.batteryNominalKwh)} kWh nominales y ${formatNumber(metrics.batteryUsableDcKwh)} kWh útiles DC.`, '', 'Falta la capacidad útil/DoD verificable; la capacidad nominal no se considera totalmente utilizable.');
   }
 
+  if (metrics.criticalW > 0 && Number(s.autonomyHours) > 0) {
+    add('battery-autonomy', 'Autonomía de cargas críticas', metrics.autonomyHours >= Number(s.autonomyHours), metrics.autonomyHours !== null,
+      `${formatNumber(metrics.autonomyHours)} h con el banco elegido; objetivo ${s.autonomyHours} h.`,
+      `El banco elegido ofrece ${formatNumber(metrics.autonomyHours)} h de las ${s.autonomyHours} h solicitadas.`);
+  }
+
+  // Energy targets can be missed by a technically operable grid-connected system.
+  const sizingTargets = new Set(['pv-energy', 'battery-autonomy']);
+  result.operatingBlockers = result.checks.filter(item => item.status === 'fail' && !sizingTargets.has(item.id));
+  if (result.operatingBlockers.some(item => item.id.startsWith('battery-'))) metrics.autonomyHours = null;
+
   // Balance de un día lectivo representativo. Convergencia a SOC periódico, sin
   // aportar una carga inicial ficticia al ahorro. El inventario define la energía
   // promedio de cada hora; demandaW se calcula por intervalos exactos aparte.
-  if (metrics.estimatedPvDailyKwh !== null && positive(inv.acW) && etaInv !== null) {
+  if (!result.operatingBlockers.length && metrics.estimatedPvDailyKwh !== null && positive(inv.acW) && etaInv !== null) {
     const solarWeights = Array.from({ length: 24 }, (_, h) => h >= 6 && h < 18 ? Math.sin(Math.PI * (h + 0.5 - 6) / 12) : 0);
     const normalizer = sum(solarWeights);
     const loadKws = Array.from({ length: 24 }, (_, h) => sum(loads.map(r => Number(r.qty) * Number(r.watts) * activeFraction(r, h))) / 1000);
@@ -442,7 +450,7 @@ export function calculate(state, catalog = {}) {
   if (result.campus && result.campus.net > 0 && metrics.investmentMxn !== null) {
     result.campus.payback = metrics.investmentMxn / result.campus.net;
   }
-  result.economics.paybackReason = missingPrices ? 'Faltan precios para calcular la inversión completa.' : metrics.annualNetSavingsMxn === null ? 'Faltan datos para estimar el ahorro.' : metrics.annualNetSavingsMxn <= 0 ? 'Sin recuperación bajo estos supuestos: el beneficio neto anual no es positivo.' : 'Recuperación simple, sin descuento financiero ni sustituciones futuras.';
+  result.economics.paybackReason = result.operatingBlockers.length ? 'Corrige la incompatibilidad eléctrica para estimar el ahorro y la recuperación.' : missingPrices ? 'Faltan precios para calcular la inversión completa.' : metrics.annualNetSavingsMxn === null ? 'Faltan datos para estimar el ahorro.' : metrics.annualNetSavingsMxn <= 0 ? 'Sin recuperación bajo estos supuestos: el beneficio neto anual no es positivo.' : 'Recuperación simple, sin descuento financiero ni sustituciones futuras.';
   result.assumptions = [
     'Caso académico editable: cantidades, potencias, horarios, HSP, tarifa y costos introducidos no son mediciones ni cotizaciones comerciales salvo fuente explícita.',
     'Demanda: máximo simultáneo según horarios declarados; consumo: cantidad × W × h / 1000. No se infieren factores de potencia, arranques ni simultaneidad adicional.',

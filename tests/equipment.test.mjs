@@ -22,7 +22,7 @@ test('el modelo seleccionado determina generación, cotización y fuentes al gua
   const catalog=use(state,{...record('panel'),pmpW:420,betaVocPct:null,betaVmpPct:null});
   const result=calculate(state,catalog);
   assert.equal(result.metrics.pvKw,4.2);
-  assert.ok(Math.abs(result.metrics.investmentMxn-(initial.metrics.investmentMxn-5252.30))<1e-6);
+  assert.ok(Math.abs(result.metrics.investmentMxn-(initial.metrics.investmentMxn-10*(3645.13-3000)))<1e-6);
   assert.equal(result.metrics.coldVoc,null);
   assert.equal(result.budget[0].commerciallyDocumented,false);
   assert.ok(catalog.sources.some(s=>s.url==='https://example.org/ficha'));

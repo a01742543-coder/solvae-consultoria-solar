@@ -1,7 +1,8 @@
+import { designDecision, recoveryLabel, storageComparison, calculationSteps } from './study.js?v=estudio3';
 /* SOLVAE: the PDF is generated from the same state and calculation result as the UI.
  * jsPDF is locally vendored; no network service receives student or case data.
  */
-import {classroomSummary, backupSummary, campusAssumption, comparisonRows} from './proposal.js';
+import {classroomSummary, backupSummary, campusAssumption, comparisonRows} from './proposal.js?v=estudio3';
 
 const BRAND = { wine:'#7A0D0D', red:'#C62828', cream:'#F5EDE6', graphite:'#1F1F1F', white:'#FFFFFF', muted:'#655E5A', line:'#DED5CE' };
 const PAGE = { width:210, height:297, margin:18, bottom:276 };
@@ -152,9 +153,11 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   // Executive + inventory
   newPage();title('La propuesta, en una mirada');
   p(classroomSummary(state, result));
-  rows([['Consumo del aula',f(m.dailyKwh)+' kWh por día de operación'],['Arreglo fotovoltaico',f(m.pvKw)+' kWp / '+f(m.pvCount,0)+' módulos'],['Almacenamiento nominal',f(m.batteryNominalKwh)+' kWh'],['Inversión calculada',money(m.investmentMxn)]]);
+  rows([['Consumo del aula',f(m.dailyKwh)+' kWh por día de operación'],['Arreglo fotovoltaico',f(m.pvKw)+' kWp / '+f(m.pvCount,0)+' módulos'],['Almacenamiento nominal',f(m.batteryNominalKwh)+' kWh'],['Inversión calculada',money(m.investmentMxn)],['Beneficio neto estimado por año',Number.isFinite(m.annualNetSavingsMxn)?money(m.annualNetSavingsMxn):'Por verificar'],['Recuperación simple',recoveryLabel(result)],['Respaldo del banco elegido',Number.isFinite(m.autonomyHours)?f(m.autonomyHours)+' h con carga completa':'Por verificar']]);
   note((!result.valid?'Entradas inválidas. ':'')+'Técnica: '+failed+' incumplimientos, '+pending+' pendientes. Equipos: '+referencedEquipment+'/'+equipmentRows.length+' referenciados. Servicios: estimados. IVA: '+(taxComplete?'tratamiento identificado':'por confirmar')+'.'+(!amountsComplete?' Importes incompletos.':''));
-  h('Inventario editable del aula');
+  const decision = designDecision(result);
+  h('Decisión para el cliente');p(decision.title,{bold:true});p(decision.text);
+  newPage();title('Inventario eléctrico del aula');
   table(['Equipo','Uds.','W/u','Inicio','h/día','Crítica','kWh/día'],(state.loads||[]).map(l=>[l.name,f(l.qty,0),f(l.watts,0),Number.isFinite(l.start)?String(Math.floor(l.start)).padStart(2,'0')+':'+String(Math.round((l.start%1)*60)).padStart(2,'0'):'N/D',f(l.hours,1),l.critical?'Sí':'No',f(l.qty*l.watts*l.hours/1000)]),[52,14,18,20,18,20,32]);
   rows([['Potencia conectada',f(kw(m.connectedW))+' kW'],['Días de operación al año',f(settings.schoolDays,0)+' días'],['Consumo anual del aula',f(m.annualLoadKwh)+' kWh/año']]);
   p('Consumo = suma(n × W × h) / 1,000. La demanda sigue los horarios; las cargas críticas definen el respaldo.',{size:12,color:BRAND.muted});
@@ -174,6 +177,7 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   // Hourly
   newPage();title('Un día de operación');
   p('El perfil solar es una aproximación horaria normalizada a las HSP y al PR. La coincidencia temporal con el consumo y el estado de carga limitan el ahorro.');
+  if (result.operatingBlockers?.length) note(decision.text);
   hourlyChart();
   rows([['Autoconsumo solar directo',f(m.directDailyKwh)+' kWh/día'],['Descarga útil de batería',f(m.batteryDailyKwh)+' kWh/día'],['Compra estimada a la red',f(m.gridDailyKwh)+' kWh/día'],['Carga crítica diaria',f(m.criticalDailyKwh)+' kWh/día'],['Producción solar anual modelada',f(m.annualPvKwh)+' kWh/año'],['Energía anual de red evitada',f(m.annualSelfConsumedKwh)+' kWh/año']]);
   note('Los días sin clases no aportan ahorro al aula si los excedentes no se remuneran. La curva utiliza una jornada representativa; no sustituye una simulación meteorológica anual ni una medición del consumo.');
@@ -195,7 +199,8 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   p('Tasa de IVA del escenario: '+f(settings.vatPct,1)+' % (parámetro editable). '+(settings.pricesIncludeVAT?'Las partidas se presentan con IVA incluido; se separa el impuesto contenido sin sumarlo de nuevo.':'Las partidas se presentan sin IVA; el impuesto se agrega después del descuento y la contingencia.'),{size:11,color:BRAND.muted});
   // Economics uses the exact same totals and benefit shown in the simulator.
   newPage();title('Evaluación económica');
-  rows([['Inversión total estimada',money(m.investmentMxn)],['Tarifa editable',money(settings.tariff).replace(' MXN',' MXN/kWh')],['Energía anual de red evitada',f(m.annualSelfConsumedKwh)+' kWh/año'],['Ahorro bruto estimado',money(m.annualSavingsMxn)+' / año'],['Costos anuales incluidos',money(settings.annualMaintenance)+' / año'],['Beneficio neto anual',money(m.annualNetSavingsMxn)+' / año'],['Recuperación simple',Number.isFinite(m.paybackYears)?f(m.paybackYears)+' años':(econ.paybackReason||'Sin recuperación calculable bajo estos supuestos')]]);
+  if (result.operatingBlockers?.length) note(decision.text);
+  rows([['Inversión total estimada',money(m.investmentMxn)],['Tarifa editable',money(settings.tariff).replace(' MXN',' MXN/kWh')],['Energía anual de red evitada',f(m.annualSelfConsumedKwh)+' kWh/año'],['Ahorro bruto estimado',Number.isFinite(m.annualSavingsMxn)?money(m.annualSavingsMxn)+' / año':'Por verificar'],['Costos anuales incluidos',money(settings.annualMaintenance)+' / año'],['Beneficio neto anual',Number.isFinite(m.annualNetSavingsMxn)?money(m.annualNetSavingsMxn)+' / año':'Por verificar'],['Recuperación simple',Number.isFinite(m.paybackYears)?f(m.paybackYears)+' años':(econ.paybackReason||'Sin recuperación calculable bajo estos supuestos')]]);
   h('¿Cuándo se recuperaría la inversión?');
   cashflowChart();
   p('Escenario lineal sin inflación, financiamiento ni reposiciones. El ahorro depende del perfil de uso y de los parámetros declarados; los precios quedan sujetos a las condiciones de cada proveedor.',{size:12,color:BRAND.muted});
@@ -208,6 +213,19 @@ export async function generateReport(state,result,catalog,{download=true,now=new
     table(['Resultado', 'Solo aula', 'Aula y campus'], comparisonRows(result), [72, 49, 53]);
     note(campusAssumption);
     p('Los dos escenarios conservan la misma inversión, tarifa y mantenimiento. El consumo real de otros edificios debe comprobarse antes de atribuirles ese ahorro.');
+  }
+  const alternatives = storageComparison(state,result,catalog);
+  if (alternatives) {
+    newPage();title('El valor del respaldo');
+    p('Se compara el banco elegido con un sistema conectado a red sin baterías. Ambos usan el mismo arreglo, inversor, horario, tarifa y costos de servicio.');
+    table(['Indicador','Con banco','Sin banco'], alternatives, [72,51,51]);
+    note('El valor principal del respaldo es mantener cargas críticas durante una interrupción. El presupuesto expresa su costo y la autonomía se estima en horas. Solo se asigna un ahorro monetario a los kWh de red evitados.');
+  }
+  const steps = calculationSteps(state,result,catalog);
+  if (steps.length) {
+    newPage();title('Comprobación de los cálculos');
+    p('Estas operaciones usan las entradas de esta propuesta. Se muestran cifras redondeadas; el simulador conserva la precisión en los cálculos.',{size:11});
+    for (const [label,line] of steps) { room(25);p(label,{bold:true,size:12,gap:1});p(line,{size:11,gap:3}); }
   }
   // Commercial provenance is kept separate from the technical checks.
   newPage();title('Referencias comerciales');

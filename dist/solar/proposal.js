@@ -20,7 +20,7 @@ export function backupSummary(state, result) {
   if (bank.reason) return bank.reason;
   const m = result.metrics;
   const equipment = bank.count === 1 ? 'se recomienda 1 batería' : `se recomiendan ${bank.count} baterías en paralelo`;
-  return `Para respaldar ${formatNumber(m.criticalW / 1000)} kW durante ${formatNumber(state.settings.autonomyHours, 1)} h se requieren ${formatNumber(m.requiredBatteryKwh)} kWh nominales por energía. Considerando también la corriente continua, ${equipment}. Con el banco lleno, la autonomía estimada es de ${formatNumber(bank.hours)} h.`;
+  return `Para respaldar ${formatNumber(m.criticalW / 1000)} kW durante ${formatNumber(state.settings.autonomyHours, 1)} h se requieren ${formatNumber(m.requiredBatteryKwh)} kWh nominales por energía. Considerando también la corriente continua, ${equipment}. Con ese banco recomendado y completamente cargado, la autonomía estimada es de ${formatNumber(bank.hours)} h.`;
 }
 
 export const campusAssumption = 'El aula y las demás cargas comparten medidor. Se supone una demanda adicional constante entre las 06:00 y las 18:00 los 365 días. El aula y su batería tienen prioridad durante los días lectivos. Los demás espacios solo aprovechan energía solar simultánea dentro del límite del inversor. Los excedentes sin consumir valen cero.';

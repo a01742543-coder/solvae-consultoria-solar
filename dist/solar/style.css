@@ -35,3 +35,30 @@ nav button{font-size:14px}.atlas-link{font-size:14px}.field{font-size:14px}.pane
 #equipment-dialog::backdrop{background:rgb(28 19 18 / 48%)}
 @media(max-width:900px){.guide-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.picker-grid{grid-template-columns:1fr}}
 @media(max-width:550px){.guide-steps{grid-template-columns:1fr}#equipment-dialog{padding:1rem}#equipment-dialog .fields{grid-template-columns:1fr}}
+
+.mobile-sections { display:none }
+.decision-panel { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-left:4px solid var(--red) }
+.decision-panel h2 { margin:0 0 .35rem }
+.decision-panel p { margin:0 }
+.decision-panel .button { flex-shrink:0 }
+.calculation-steps { margin:1rem 0 0 }
+.calculation-steps div { padding:.85rem 0; border-top:1px solid var(--line) }
+.calculation-steps dt { font-weight:600; color:var(--red) }
+.calculation-steps dd { margin:.2rem 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+@media(max-width:850px) {
+  .sidebar #navigation { display:none }
+  .mobile-sections { display:flex; gap:.75rem; align-items:center; margin:0 0 .85rem; color:var(--muted); font-size:.8rem }
+  .mobile-sections select { flex:1; min-width:0; min-height:44px; padding:.4rem .65rem; background:white; color:var(--ink); border:1px solid var(--line); border-radius:8px }
+}
+@media(max-width:640px) {
+  .decision-panel { align-items:flex-start; flex-direction:column }
+  .inventory-table,.inventory-table tbody { display:block; min-width:0; width:100% }
+  .inventory-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .inventory-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem .8rem; padding:.9rem .25rem; border-bottom:1px solid var(--line) }
+  .inventory-table td { display:flex; flex-direction:column; align-items:flex-start; padding:0; border:0; white-space:normal }
+  .inventory-table td:first-child { grid-column:1 / -1 }
+  .inventory-table td::before { content:attr(data-label); color:var(--muted); font-weight:600; font-size:.73rem }
+  .inventory-table td input:not([type=checkbox]),.inventory-table td input.name { min-width:0; width:100%; min-height:44px }
+  .inventory-table td input[type=checkbox] { width:24px; height:24px }
+  .inventory-table td .button { min-height:44px; min-width:44px }
+}

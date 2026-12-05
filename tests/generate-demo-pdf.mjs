@@ -21,7 +21,7 @@ const catalogPath=process.argv[2]||path.join(root,'dist/solar/catalog.json');
 const catalog=JSON.parse(await fs.readFile(catalogPath,'utf8'));
 const state=createPricedDemoState();
 const result=calculate(state,catalog);
-assert.ok(Math.abs(result.metrics.investmentMxn-209478.06)<1e-6,'Manual budget: 10×3525.23 + 81936×1.16 + 2×29590 + 12000 + 8000');
+assert.ok(Math.abs(result.metrics.investmentMxn-210677.06)<1e-6,'Manual budget: 10×3645.13 + 81936×1.16 + 2×29590 + 12000 + 8000');
 assert.equal(result.metrics.pvCount,10);
 assert.ok(Math.abs(result.metrics.coldVoc-471.24)<1e-8,'Manual cold Voc: 10×44.88×[1−0.002×(0−25)]');
 assert.equal(result.checks.filter(c=>c.status==='fail').length,0,'The default example must not hide an electrical failure');
@@ -43,10 +43,14 @@ await fs.writeFile(out+'.expected.json',JSON.stringify({metadata:state.metadata,
 const adjustedState=structuredClone(state);
 Object.assign(adjustedState.settings,{discountPct:10,contingencyPct:5,pricesIncludeVAT:false});
 const adjustedResult=calculate(adjustedState,catalog);
-assert.ok(Math.abs(adjustedResult.economics.discountMxn-18334.31551724138)<1e-8);
-assert.ok(Math.abs(adjustedResult.economics.contingencyMxn-8250.44198275862)<1e-8);
-assert.ok(Math.abs(adjustedResult.economics.vatMxn-27721.485062068965)<1e-6);
-assert.ok(Math.abs(adjustedResult.metrics.investmentMxn-200980.7667)<1e-6);
+// Independent quote arithmetic in MXN, using the displayed supplier tax bases.
+const baseNet = (10 * 3645.13 + 2 * 29590) / 1.16 + 81936 + 12000 + 8000;
+const discounted = baseNet * .90;
+const withContingency = discounted * 1.05;
+assert.ok(Math.abs(adjustedResult.economics.discountMxn - baseNet * .10) < 1e-8);
+assert.ok(Math.abs(adjustedResult.economics.contingencyMxn - discounted * .05) < 1e-8);
+assert.ok(Math.abs(adjustedResult.economics.vatMxn - withContingency * .16) < 1e-6);
+assert.ok(Math.abs(adjustedResult.metrics.investmentMxn - withContingency * 1.16) < 1e-6);
 const adjustedReport=await generateReport(adjustedState,adjustedResult,catalog,{download:false,now:new Date('2026-12-05T01:00:00Z')});
 await fs.writeFile(out.replace(/\.pdf$/i,'-ajustes.pdf'),adjustedReport.bytes);
 console.log(JSON.stringify({file:out,bytes:report.bytes.length,pages:report.pageCount,draft:report.draft,filename:report.filename}));

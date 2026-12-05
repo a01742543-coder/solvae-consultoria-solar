@@ -31,16 +31,16 @@ El aula es hipotética: 12 luminarias, 20 portátiles, un proyector, dos ventila
 | Banco | 2 Pylontech US5000 en paralelo, sin serie |
 | Energía nominal / útil DC del banco | 9.60 / 9.12 kWh |
 | Autonomía con banco lleno y carga crítica constante | 5.49 h |
-| Inversión con el escenario de IVA del 16% | 209,478.06 MXN |
+| Inversión con el escenario de IVA del 16% | 210,677.06 MXN |
 | Beneficio neto anual con mantenimiento supuesto | 14,458.72 MXN |
-| Recuperación simple | 14.49 años |
+| Recuperación simple | 14.57 años |
 
 Comprobaciones independientes:
 
 - Consumo: suma de cantidad × W × h / 1,000 = 20.336 kWh/día.
 - Potencia FV: 10 × 540 W = 5,400 Wp.
 - Voc frío: 10 × 44.88 × [1 + (−0.002) × (0 − 25)] = 471.24 V, menor que 500 V del inversor.
-- Presupuesto: 10 × 3,525.23 + 81,936 × 1.16 + 2 × 29,590 + 12,000 + 8,000 = 209,478.06 MXN.
+- Presupuesto: 10 × 3,645.13 + 81,936 × 1.16 + 2 × 29,590 + 12,000 + 8,000 = 210,677.06 MXN.
 - Beneficio neto: 4,473.92 × 3.50 − 1,200 = 14,458.72 MXN/año.
 
 El modelo no asigna a Vmp el coeficiente de Voc. La autonomía parte de banco lleno y no equivale al estado de carga garantizado durante un corte real.
@@ -55,7 +55,7 @@ Precios observados el **4 de diciembre de 2026**, sujetos a confirmación del pr
 
 | Equipo exacto | Referencia por pieza | Proveedor y tratamiento |
 | --- | ---: | --- |
-| LONGi LR7-60HVHL-540M, SKU LR760HVHL540M | 3,525.23 MXN | [Link Energy](https://linkenergy.mx/products/242558), IVA incluido |
+| LONGi LR7-60HVHL-540M, SKU LR760HVHL540M | 3,645.13 MXN | [Link Energy](https://linkenergy.mx/products/242558), IVA incluido |
 | Deye SUN-8K-SG01LP1-US, SKU SUN8KSG01LP1US | 81,936 MXN | [SS Jagarter](https://www.ssjagarter.com.mx/Inversor-Hibrido-para-Interconexi-n-a-la-Red-El-ctrica-de-CFE-de-8-kW-con-Salida-de-220-Vca-,220459_66419), más IVA |
 | Pylontech US5000 | 29,590 MXN | [Enertik México](https://enertik.com/mx/tienda/sistemas-de-almacenamiento/baterias-de-litio/bateria-de-litio-pylontech-48v-4800wh-us5000/), IVA incluido |
 

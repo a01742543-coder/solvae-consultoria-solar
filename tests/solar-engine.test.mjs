@@ -118,14 +118,16 @@ test('ausencia de límites de carga no se convierte en despacho ilimitado', () =
 test('el SOC periódico converge incluso para bancos enormes y carga minúscula', () => {
   const s = createDemoState(); s.settings.batteryParallel = 1000;
   s.loads = [{ id: 'tiny', name: 'Carga mínima', qty: 1, watts: 1, hours: 1, start: 23, critical: true }];
-  const r = calculate(s, catalog);
+  const largeBank = {...catalog, battery:{...catalog.battery, maxParallel:1000}};
+  const r = calculate(s, largeBank);
+  assert.equal(r.operatingBlockers.length, 0);
   near(r.metrics.cyclicStartSocKwh, r.metrics.cyclicEndSocKwh, 1e-7);
   near(r.metrics.selfConsumedDailyKwh, 0.001);
 });
 
 test('clipping y límite AC no permiten superar potencia del inversor', () => {
-  const s = createDemoState(); s.settings.hsp = 12; s.settings.pvParallel = 8;
-  s.loads = [{ id: 'load', name: 'Carga', qty: 1, watts: 10000, hours: 24, start: 0, critical: false }];
+  const s = createDemoState(); s.settings.hsp = 12; s.settings.batteryParallel = 0;
+  s.loads = [{ id: 'load', name: 'Carga', qty: 1, watts: 6000, hours: 24, start: 0, critical: false }];
   const r = calculate(s, catalog);
   assert.ok(r.metrics.clippedPvDailyKwh > 0);
   assert.ok(r.hourly.every(h => h.directKw + h.batteryDischargeKw <= 6 + 1e-8));
