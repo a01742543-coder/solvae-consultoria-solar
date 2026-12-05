@@ -19,7 +19,8 @@ export function createDemoState() {
   return {
     metadata: {
       studentName: 'Roberto Armenta Sarabia', studentId: 'A01742543', group: '302',
-      caseName: 'Aula escolar · demostración editable', location: 'Aula de demostración', caseType: 'demo'
+      caseName: 'Aula escolar · demostración editable', location: 'Aula de demostración', caseType: 'demo',
+      clientName: '', proposalRef: ''
     },
     loads: [
       { id: 'led', name: 'Luminarias LED', qty: 12, watts: 18, hours: 6, start: 7, critical: true },
@@ -29,7 +30,7 @@ export function createDemoState() {
       { id: 'ac', name: 'Aire acondicionado', qty: 1, watts: 1800, hours: 6, start: 9, critical: false }
     ],
     settings: {
-      hsp: 5, pr: 0.8, schoolDays: 220, tariff: 3.5, gridVoltage: 120, frequency: 60,
+      hsp: 5, pr: 0.8, schoolDays: 220, tariff: 3.5, campusDaytimeKw: 1, gridVoltage: 120, frequency: 60,
       minCellTemp: 0, maxCellTemp: 70, pvSeries: 6, pvParallel: 2,
       batterySeries: 1, batteryParallel: 2, autonomyHours: 3,
       inverterEfficiency: 0.95, batteryChargeEfficiency: 0.96, batteryDischargeEfficiency: 0.96,
@@ -66,6 +67,7 @@ export function validateState(state) {
   range('pr', 0, 1, 'Rendimiento global FV (PR)', true);
   range('schoolDays', 0, 365, 'Días lectivos por año', false, true);
   range('tariff', 0, 1000, 'Tarifa en MXN/kWh');
+  if (s.campusDaytimeKw !== undefined) range('campusDaytimeKw', 0, 10000, 'Demanda simultánea de otros espacios');
   range('gridVoltage', 0, 1000, 'Tensión AC', true);
   range('frequency', 0, 1000, 'Frecuencia', true);
   range('minCellTemp', -100, 150, 'Temperatura mínima de celda');
@@ -171,6 +173,31 @@ export function calculate(state, catalog = {}) {
     }
   }
   if (usefulOne !== null && nominalOne !== null && etaInv !== null) metrics.requiredBatteryKwh = (metrics.criticalW / 1000 * Number(s.autonomyHours)) / ((usefulOne / nominalOne) * etaDischarge * etaInv);
+
+  // The selected equipment is a low-voltage parallel bank. Size for the
+  // critical load only. The separate full-load check still runs below.
+  result.backup = { count: null, hours: null, reason: '' };
+  if (metrics.criticalW === 0 || Number(s.autonomyHours) === 0) {
+    result.backup = { count: 0, hours: null, reason: 'El objetivo actual no requiere baterías de respaldo.' };
+  } else if (metrics.requiredBatteryKwh === null ||
+             !required([bat.maxContinuousA, bat.maxParallel, bat.dischargeMinV, bat.chargeMaxV,
+                        inv.batteryMinV, inv.batteryMaxV, inv.maxDischargeA, inv.acW])) {
+    result.backup.reason = 'Faltan especificaciones para dimensionar el banco.';
+  } else {
+    const criticalAmps = metrics.criticalW / (etaInv * Number(bat.dischargeMinV));
+    const energyCount = Math.ceil(metrics.requiredBatteryKwh / nominalOne - EPS);
+    const currentCount = Math.ceil(criticalAmps / Number(bat.maxContinuousA) - EPS);
+    const count = Math.max(1, energyCount, currentCount);
+    if (Number(bat.dischargeMinV) < Number(inv.batteryMinV) || Number(bat.chargeMaxV) > Number(inv.batteryMaxV)) {
+      result.backup.reason = 'La tensión de este banco en paralelo queda fuera de la ventana del inversor.';
+    } else if (criticalAmps > Number(inv.maxDischargeA) || metrics.criticalW > Number(inv.acW)) {
+      result.backup.reason = 'La carga crítica supera la capacidad continua del inversor. Agregar baterías no resuelve ese límite.';
+    } else if (count > Number(bat.maxParallel)) {
+      result.backup.reason = `El objetivo exige ${count} módulos y el banco admite hasta ${bat.maxParallel} en paralelo.`;
+    } else {
+      result.backup = { count, hours: count * usefulOne * etaDischarge * etaInv * 1000 / metrics.criticalW, reason: '' };
+    }
+  }
 
   add('pv-energy', 'Cantidad de paneles por energía', metrics.pvCount >= metrics.minPanels, metrics.minPanels !== null,
     `El arreglo tiene ${metrics.pvCount} módulos; el mínimo energético estimado es ${metrics.minPanels}.`,
@@ -309,6 +336,18 @@ export function calculate(state, catalog = {}) {
     metrics.annualSelfConsumedKwh = metrics.selfConsumedDailyKwh * Number(s.schoolDays);
     metrics.annualSavingsMxn = metrics.annualSelfConsumedKwh * Number(s.tariff);
     metrics.annualNetSavingsMxn = metrics.annualSavingsMxn - Number(s.annualMaintenance);
+    // Sensitivity only: the classroom keeps first claim on PV and storage.
+    // Other rooms use only simultaneous remaining AC power behind the same meter.
+    const campusKw = Number(s.campusDaytimeKw ?? 1);
+    const classDays = Number(s.schoolDays);
+    const classExtra = sum(day.hourly.map(row => Math.min(campusKw, row.surplusKw,
+      Math.max(0, invKw - row.directKw - row.batteryDischargeKw))));
+    const offDayExtra = sum(rawPv.map(pvKw => Math.min(campusKw, pvKw, invKw)));
+    const annualExtraKwh = classExtra * classDays + offDayExtra * (365 - classDays);
+    const gross = metrics.annualSavingsMxn + annualExtraKwh * Number(s.tariff);
+    result.campus = { loadKw: campusKw, annualExtraKwh,
+      avoidedKwh: metrics.annualSelfConsumedKwh + annualExtraKwh,
+      gross, net: gross - Number(s.annualMaintenance), payback: null };
     metrics.coveragePct = metrics.dailyKwh > 0 ? metrics.selfConsumedDailyKwh / metrics.dailyKwh * 100 : 0;
   }
 
@@ -399,6 +438,9 @@ export function calculate(state, catalog = {}) {
     metrics.investmentMxn = base + (s.pricesIncludeVAT ? 0 : vat);
     Object.assign(result.economics, { subtotalMxn: knownSubtotal, discountMxn: discount, contingencyMxn: contingency, vatMxn: vat, vatIncluded: Boolean(s.pricesIncludeVAT), totalMxn: metrics.investmentMxn });
     if (metrics.annualNetSavingsMxn > 0) metrics.paybackYears = metrics.investmentMxn / metrics.annualNetSavingsMxn;
+  }
+  if (result.campus && result.campus.net > 0 && metrics.investmentMxn !== null) {
+    result.campus.payback = metrics.investmentMxn / result.campus.net;
   }
   result.economics.paybackReason = missingPrices ? 'Faltan precios para calcular la inversión completa.' : metrics.annualNetSavingsMxn === null ? 'Faltan datos para estimar el ahorro.' : metrics.annualNetSavingsMxn <= 0 ? 'Sin recuperación bajo estos supuestos: el beneficio neto anual no es positivo.' : 'Recuperación simple, sin descuento financiero ni sustituciones futuras.';
   result.assumptions = [

@@ -14,6 +14,9 @@ test('current case round-trip preserves exact documented quotes, prices and conf
   source.settings.pvSeries = 9;
   source.settings.batteryParallel = 3;
   source.metadata.caseName = 'Caso guardado';
+  source.metadata.clientName = 'Aula de prueba';
+  source.metadata.proposalRef = 'SOL-06';
+  source.settings.campusDaytimeKw = 0;
   const imported = safeImportCase(exported(source), options);
   assert.deepEqual(imported.prices, source.prices);
   assert.deepEqual(imported.quotes, source.quotes);
@@ -22,6 +25,8 @@ test('current case round-trip preserves exact documented quotes, prices and conf
   assert.deepEqual(imported.loads, source.loads);
   assert.equal(imported.metadata.catalogRevision, 'solar-commercial-2026-12-04');
   assert.equal(imported.metadata.caseName, 'Caso guardado');
+  assert.equal(imported.metadata.clientName, 'Aula de prueba');
+  assert.equal(imported.metadata.proposalRef, 'SOL-06');
 });
 
 test('a changed supplier price cannot retain supplier attribution', () => {

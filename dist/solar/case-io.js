@@ -2,7 +2,7 @@ import { validateState } from './engine.js';
 
 const REVISION = 'solar-commercial-2026-12-04';
 const COMPONENTS = ['panel', 'inverter', 'battery'];
-const METADATA_FIELDS = ['studentName', 'studentId', 'group', 'caseName', 'location', 'caseType', 'migrationNote'];
+const METADATA_FIELDS = ['studentName', 'studentId', 'group', 'caseName', 'location', 'caseType', 'migrationNote', 'clientName', 'proposalRef'];
 const DOCUMENT_FIELDS = ['supplier', 'url', 'consultedAt', 'quotedAmountMxn', 'taxTreatment', 'saleMode', 'unitsPerLot'];
 const ELECTRICAL_SELECTION = new Set([
   'pvSeries', 'pvParallel', 'batterySeries', 'batteryParallel', 'gridVoltage', 'frequency',

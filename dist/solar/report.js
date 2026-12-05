@@ -1,6 +1,8 @@
 /* SOLVAE: the PDF is generated from the same state and calculation result as the UI.
  * jsPDF is locally vendored; no network service receives student or case data.
  */
+import {classroomSummary, backupSummary, campusAssumption, comparisonRows} from './proposal.js';
+
 const BRAND = { wine:'#7A0D0D', red:'#C62828', cream:'#F5EDE6', graphite:'#1F1F1F', white:'#FFFFFF', muted:'#655E5A', line:'#DED5CE' };
 const PAGE = { width:210, height:297, margin:18, bottom:276 };
 const f = (v, decimals=2) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? new Intl.NumberFormat('es-MX',{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(Number(v)) : 'Dato no disponible';
@@ -141,13 +143,15 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   font('normal',19);doc.text('Académica preliminar · Sistema fotovoltaico',18,y,{maxWidth:174});y+=20;
   p(meta.caseName||'Aula escolar - demostración editable',{size:16,bold:true});
   p(meta.location||'Ubicación no definida',{size:12,color:BRAND.muted});
-  y=165;note('DEMOSTRACIÓN ACADÉMICA EDITABLE. El inventario, horarios, recurso solar y parámetros de diseño son supuestos del caso, salvo los datos comerciales que cuenten con una referencia explícita.');
-  y=Math.max(y,211);rows([
+  y=Math.max(y,165);note('DEMOSTRACIÓN ACADÉMICA EDITABLE. El inventario, horarios, recurso solar y parámetros de diseño son supuestos del caso, salvo los datos comerciales que cuenten con una referencia explícita.');
+  y=Math.max(y,194);rows([
+    ...(meta.clientName ? [['Preparada para', meta.clientName]] : []),
+    ...(meta.proposalRef ? [['Folio', meta.proposalRef]] : []),
     ['Responsable',meta.studentName||'Roberto Armenta Sarabia'],['Matrícula / grupo',(meta.studentId||'A01742543')+' / '+(meta.group||'302')],['Unidad de formación','TE1020 - Análisis de Circuitos Eléctricos'],['Fecha',date]
   ]);
   // Executive + inventory
   newPage();title('La propuesta, en una mirada');
-  p('Se analiza el consumo de un aula escolar y se estima un sistema fotovoltaico con almacenamiento. Los resultados cambian al editar el inventario, los parámetros y los precios.');
+  p(classroomSummary(state, result));
   rows([['Consumo del aula',f(m.dailyKwh)+' kWh por día de operación'],['Arreglo fotovoltaico',f(m.pvKw)+' kWp / '+f(m.pvCount,0)+' módulos'],['Almacenamiento nominal',f(m.batteryNominalKwh)+' kWh'],['Inversión calculada',money(m.investmentMxn)]]);
   note((!result.valid?'Entradas inválidas. ':'')+'Técnica: '+failed+' incumplimientos, '+pending+' pendientes. Equipos: '+referencedEquipment+'/'+equipmentRows.length+' referenciados. Servicios: estimados. IVA: '+(taxComplete?'tratamiento identificado':'por confirmar')+'.'+(!amountsComplete?' Importes incompletos.':''));
   h('Inventario editable del aula');
@@ -166,7 +170,7 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   rows([['Modelo',catalog.inverter?.manufacturer+' '+catalog.inverter?.model],['Potencia AC nominal',f(kw(catalog.inverter?.acW))+' kW'],['Tensión AC del caso',f(settings.gridVoltage,0)+' V / '+f(settings.frequency,0)+' Hz'],['Ventana MPPT documentada',f(catalog.inverter?.mpptMinV,0)+' a '+f(catalog.inverter?.mpptMaxV,0)+' V'],['Número de MPPT',f(catalog.inverter?.mpptCount,0)]]);
   h('Banco de baterías');
   rows([['Modelo',catalog.battery?.manufacturer+' '+catalog.battery?.model],['Configuración',f(settings.batterySeries,0)+' en serie × '+f(settings.batteryParallel,0)+' en paralelo'],['Número de baterías',f(m.batteryCount,0)],['Capacidad nominal / útil AC',f(m.batteryNominalKwh)+' / '+f(m.batteryUsableAcKwh)+' kWh'],['Carga crítica simultánea',f(kw(m.criticalW))+' kW'],['Autonomía calculada',f(m.autonomyHours)+' h'],['Respaldo solicitado',f(settings.autonomyHours)+' h']]);
-  note('La autonomía corresponde a una carga crítica constante. El despacho diario y sus pérdidas se calculan por separado; la batería almacena energía y no genera energía adicional. La conexión en serie de baterías solo es admisible si el fabricante la autoriza.');
+  note(backupSummary(state, result));
   // Hourly
   newPage();title('Un día de operación');
   p('El perfil solar es una aproximación horaria normalizada a las HSP y al PR. La coincidencia temporal con el consumo y el estado de carga limitan el ahorro.');
@@ -195,6 +199,16 @@ export async function generateReport(state,result,catalog,{download=true,now=new
   h('¿Cuándo se recuperaría la inversión?');
   cashflowChart();
   p('Escenario lineal sin inflación, financiamiento ni reposiciones. El ahorro depende del perfil de uso y de los parámetros declarados; los precios quedan sujetos a las condiciones de cada proveedor.',{size:12,color:BRAND.muted});
+  if (result.campus) {
+    newPage();
+    title('Dos formas de aprovechar la energía');
+    p('La propuesta base considera únicamente el consumo del aula. La comparación estima cuánto cambiaría el resultado con otras cargas en el mismo medidor.');
+    rows([['Demanda adicional de 06:00 a 18:00', f(result.campus.loadKw) + ' kW'],
+          ['Energía adicional aprovechada al año', f(result.campus.annualExtraKwh) + ' kWh']]);
+    table(['Resultado', 'Solo aula', 'Aula y campus'], comparisonRows(result), [72, 49, 53]);
+    note(campusAssumption);
+    p('Los dos escenarios conservan la misma inversión, tarifa y mantenimiento. El consumo real de otros edificios debe comprobarse antes de atribuirles ese ahorro.');
+  }
   // Commercial provenance is kept separate from the technical checks.
   newPage();title('Referencias comerciales');
   p('Se conserva el precio observado o capturado, su origen y su tratamiento fiscal. El importe normalizado del presupuesto puede diferir del precio observado al convertir entre bases de IVA.');

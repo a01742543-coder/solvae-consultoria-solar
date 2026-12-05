@@ -45,6 +45,10 @@ Comprobaciones independientes:
 
 El modelo no asigna a Vmp el coeficiente de Voc. La autonomía parte de banco lleno y no equivale al estado de carga garantizado durante un corte real.
 
+En **Sistema solar**, el simulador recomienda el mínimo de baterías para las cargas críticas según la energía solicitada y la corriente continua. El botón de aplicación actualiza el banco y su costo. Un respaldo de 3 h con la carga crítica inicial requiere 5.25 kWh nominales y 2 módulos. Con 6 h, requiere 10.50 kWh y 3 módulos.
+
+En **Presupuesto y ahorro**, el caso base del aula se compara con otros espacios bajo el mismo medidor. La potencia diurna adicional es un supuesto editable. La comparación usa el excedente horario disponible después de atender el aula y su banco. En días sin clases contempla únicamente generación simultánea aprovechable por otras cargas. El PDF incluye ambos escenarios, la recomendación de respaldo y, cuando se capturan, el cliente y el folio.
+
 ## Referencias comerciales
 
 Precios observados el **4 de diciembre de 2026**, sujetos a confirmación del proveedor. No son una orden de compra ni una oferta irrevocable de SOLVAE.

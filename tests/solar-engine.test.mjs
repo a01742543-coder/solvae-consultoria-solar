@@ -295,3 +295,41 @@ test('valida tipos booleanos, modo de venta y unidades enteras sin coerciones en
   s.loads[0].qty = 12; s.prices.panel = true;
   assert.equal(calculate(s, catalog).valid, false);
 });
+
+test('dimensiona respaldo por energía y corriente y respeta el límite del inversor', () => {
+  const state = createDemoState();
+  const original = structuredClone(state);
+  const demo = calculate(state, catalog);
+  assert.equal(demo.backup.count, 2);
+  near(demo.backup.hours, demo.metrics.autonomyHours);
+  assert.deepEqual(state, original);
+  state.settings.autonomyHours = 6;
+  assert.equal(calculate(state, catalog).backup.count, 3);
+  state.settings.autonomyHours = 0;
+  assert.equal(calculate(state, catalog).backup.count, 0);
+  state.settings.autonomyHours = 0.05;
+  state.loads = [{ name: 'Prueba', qty:1, watts:5000, start:8, hours:1, critical:true }];
+  assert.equal(calculate(state, catalog).backup.count, 2);
+  state.loads[0].watts = 20000;
+  assert.equal(calculate(state, catalog).backup.count, null);
+});
+
+test('el escenario compartido usa excedente simultáneo y conserva el presupuesto base', () => {
+  const state = createDemoState();
+  state.settings.campusDaytimeKw = 0;
+  const base = calculate(state, catalog);
+  near(base.campus.annualExtraKwh, 0);
+  near(base.campus.gross, base.metrics.annualSavingsMxn);
+  state.settings.schoolDays = 365;
+  state.settings.campusDaytimeKw = 1000;
+  const shared = calculate(state, catalog);
+  const usable = shared.hourly.reduce((kwh, hour) => kwh + Math.min(hour.surplusKw,
+    Math.max(0, catalog.inverter.acW / 1000 - hour.directKw - hour.batteryDischargeKw)), 0);
+  near(shared.campus.annualExtraKwh, usable * 365);
+  near(shared.campus.gross, shared.metrics.annualSavingsMxn + usable * 365 * state.settings.tariff);
+  state.settings.schoolDays = 0;
+  state.settings.campusDaytimeKw = 1;
+  const holidays = calculate(state, catalog);
+  near(holidays.metrics.annualSavingsMxn, 0);
+  near(holidays.campus.annualExtraKwh, 365 * holidays.hourly.reduce((acc, h) => acc + Math.min(1, h.pvKw, catalog.inverter.acW / 1000), 0));
+});
