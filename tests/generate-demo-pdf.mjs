@@ -1,0 +1,48 @@
+/* Runs the SAME browser report generator with locally supplied assets. */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const root=fileURLToPath(new URL('../',import.meta.url));
+const requireVendor=createRequire(path.join(root,'dist/solar/vendor/jspdf.umd.min.js'));
+globalThis.jspdf=requireVendor('./jspdf.umd.min.js');
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async (url,options)=>{
+  const parsed=new URL(url);
+  if(parsed.protocol==='file:')return new Response(await fs.readFile(fileURLToPath(parsed)),{status:200});
+  return originalFetch(url,options);
+};
+const {calculate}=await import(pathToFileURL(path.join(root,'dist/solar/engine.js')));
+const {createPricedDemoState}=await import(pathToFileURL(path.join(root,'dist/solar/demo.js')));
+const {generateReport}=await import(pathToFileURL(path.join(root,'dist/solar/report.js')));
+const catalogPath=process.argv[2]||path.join(root,'dist/solar/catalog.json');
+const catalog=JSON.parse(await fs.readFile(catalogPath,'utf8'));
+const state=createPricedDemoState();
+const result=calculate(state,catalog);
+assert.equal(result.metrics.investmentMxn,144800,'The report must use the same complete demo budget as the UI');
+assert.ok(Math.abs(result.metrics.dailyKwh-20.336)<1e-8,'Manual inventory energy check');
+assert.ok(Math.abs(result.metrics.annualNetSavingsMxn-14458.72)<1e-6,'Annual benefit includes the demo maintenance cost');
+const before=JSON.stringify({state,result,catalog});
+const report=await generateReport(state,result,catalog,{download:false,now:new Date('2026-12-05T01:00:00Z')});
+assert.equal(new TextDecoder().decode(report.bytes.subarray(0,5)),'%PDF-');
+assert.ok(report.pageCount>=6,'Report must contain technical content beyond a cover');
+assert.ok(report.bytes.byteLength>50000,'Embedded fonts and logo must be present');
+assert.equal(JSON.stringify({state,result,catalog}),before,'Report generation must not modify simulator results');
+assert.ok(report.filename.includes('A01742543'));
+const out=process.argv[3]||'/tmp/solvae-pdf-qa/SOLVAE_Demo.pdf';
+await fs.mkdir(path.dirname(out),{recursive:true});
+await fs.writeFile(out,report.bytes);
+await fs.writeFile(out+'.expected.json',JSON.stringify({metadata:state.metadata,metrics:result.metrics,checks:result.checks,draft:report.draft,pageCount:report.pageCount},null,2));
+// Nonzero adjustments must remain traceable in the generated report.
+const adjustedState=structuredClone(state);
+Object.assign(adjustedState.settings,{discountPct:10,contingencyPct:5,pricesIncludeVAT:false});
+const adjustedResult=calculate(adjustedState,catalog);
+assert.ok(Math.abs(adjustedResult.economics.discountMxn-14480)<1e-8);
+assert.ok(Math.abs(adjustedResult.economics.contingencyMxn-6516)<1e-8);
+assert.ok(Math.abs(adjustedResult.economics.vatMxn-21893.76)<1e-6);
+assert.ok(Math.abs(adjustedResult.metrics.investmentMxn-158729.76)<1e-6);
+const adjustedReport=await generateReport(adjustedState,adjustedResult,catalog,{download:false,now:new Date('2026-12-05T01:00:00Z')});
+await fs.writeFile(out.replace(/\.pdf$/i,'-ajustes.pdf'),adjustedReport.bytes);
+console.log(JSON.stringify({file:out,bytes:report.bytes.length,pages:report.pageCount,draft:report.draft,filename:report.filename}));

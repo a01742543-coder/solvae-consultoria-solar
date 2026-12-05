@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#7A0D0D">
+  <meta name="description" content="SOLVAE: simulador académico editable para dimensionar y cotizar un sistema solar para un aula y generar una propuesta PDF.">
+  <title>SOLVAE | Simulador solar del aula</title>
+  <link rel="icon" href="solar/assets/logo-solvae.png">
+  <link rel="stylesheet" href="solar/style.css">
+  <script src="solar/vendor/jspdf.umd.min.js" defer></script>
+  <script type="module" src="solar/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Saltar al contenido</a>
+  <aside class="sidebar" aria-label="Navegación principal">
+    <a class="brand" href="./index.html" aria-label="SOLVAE, inicio"><img src="solar/assets/logo-solvae.png" alt="Logotipo original SOLVAE: panel solar y sol rojos"><span><b>SOLVAE</b><small>CONSULTORÍA SOLAR</small></span></a>
+    <p class="nav-label">ESTUDIO FOTOVOLTAICO</p>
+    <nav id="navigation" aria-label="Secciones del simulador">
+      <button data-tab="resumen" aria-current="page"><span data-icon="dashboard"></span>Resumen del proyecto</button>
+      <button data-tab="aula"><span data-icon="building"></span>Consumo del aula</button>
+      <button data-tab="sistema"><span data-icon="sun"></span>Sistema solar</button>
+      <button data-tab="validacion"><span data-icon="shield"></span>Verificación eléctrica</button>
+      <button data-tab="economia"><span data-icon="chart"></span>Presupuesto y ahorro</button>
+      <button data-tab="fuentes"><span data-icon="book"></span>Catálogo y fuentes</button>
+      <button data-tab="propuesta"><span data-icon="file"></span>Propuesta PDF</button>
+    </nav>
+    <a class="atlas-link" href="atlas.html"><span data-icon="map"></span>Explorar Atlas Eléctrico</a>
+    <div class="brand-note"><p>Transformamos la energía solar en decisiones inteligentes.</p><span>TE1020 · Análisis de Circuitos Eléctricos</span></div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar"><div><span class="eyebrow">SOLVAE / SIMULADOR SOLAR</span><strong>Proyecto del aula</strong></div><div class="top-actions"><span class="demo-tag">Demostración editable</span><button class="button primary small" data-action="download"><span data-icon="download"></span>Descargar PDF</button></div></header>
+    <main id="workspace" tabindex="-1"><div class="loading"><span class="eyebrow">PREPARANDO EL ESTUDIO</span><h1>Tu proyecto solar, en un solo lugar.</h1><p>Cargando el caso de demostración y sus fuentes técnicas…</p></div></main>
+    <footer class="app-footer"><span>SOLVAE | Consultoría Solar</span><span>Roberto Armenta Sarabia · A01742543 · Grupo 302</span><span>Dimensionamiento y cotización preliminares · Uso académico</span></footer>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirm-reset"><h2>Restablecer demostración</h2><p>Se reemplazarán las entradas actuales por el ejemplo inicial. Puedes guardar tu caso antes de continuar.</p><div class="actions"><button class="button" data-action="cancel-reset">Cancelar</button><button class="button primary" data-action="confirm-reset">Restablecer</button></div></dialog>
+  <input type="file" id="import-case" accept="application/json,.json" hidden>
+  <noscript>Activa JavaScript para utilizar los cálculos y generar la propuesta PDF. Los datos se procesan en tu navegador.</noscript>
+</body>
+</html>

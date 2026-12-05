@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+
+const code = fs.readFileSync(new URL('../dist/solar/engine.js', import.meta.url), 'utf8');
+const { createDemoState, calculate, validateState, formatNumber, formatMoney } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+
+// Fixture deliberadamente hipotético: no representa modelos ni precios de mercado.
+const catalog = {
+  panel: { model: 'Módulo de prueba', pmpW: 450, vmpV: 44.6, impA: 10.09, vocV: 52.9, iscA: 10.74, betaVocPct: -0.24, betaVmpPct: null, priceMxn: null },
+  inverter: { model: 'Inversor de prueba', acW: 6000, surgeW: 12000, maxPvW: 7800, maxDcV: 500, mpptMinV: 150, mpptMaxV: 425, startV: 125, mpptCount: 2,
+    operatingCurrentA: [26, 13], shortCircuitA: [44, 22], maxStringsPerMppt: [2, 1], batteryMinV: 40, batteryMaxV: 60, maxDischargeA: 135, maxChargeA: 135,
+    acVoltageOptions: [120, 240], frequencyHz: 60, priceMxn: null },
+  battery: { model: 'Batería de prueba', nominalV: 48, capacityAh: 100, nominalKwh: 4.8, usableKwh: 4.56, dischargeMinV: 43.5, chargeMaxV: 53.5,
+    recommendedA: 80, maxContinuousA: 100, maxChargeA: 100, maxParallel: 16, seriesAllowed: false, compatibilityVerified: false, priceMxn: null }
+};
+const near = (actual, expected, eps = 1e-8) => assert.ok(Math.abs(actual - expected) < eps, `${actual} != ${expected}`);
+
+test('inventario: potencia conectada y kWh se calculan independientemente', () => {
+  const r = calculate(createDemoState(), catalog);
+  assert.equal(r.valid, true);
+  near(r.metrics.connectedW, 3756);
+  near(r.metrics.demandW, 3756);
+  near(r.metrics.dailyKwh, 20.336);
+  near(r.metrics.annualLoadKwh, 20.336 * 220);
+  near(r.metrics.pvKw, 5.4);
+  near(r.metrics.estimatedPvDailyKwh, 21.6);
+  assert.equal(r.metrics.minPanels, 12);
+});
+
+test('horarios fraccionarios y medianoche conservan energía; demanda no es promedio horario', () => {
+  const s = createDemoState();
+  s.loads = [{ id: 'one', name: 'Uno', qty: 1, watts: 1000, start: 23.75, hours: 1.5, critical: true },
+    { id: 'two', name: 'Dos', qty: 1, watts: 2000, start: 0.5, hours: 0.25, critical: false }];
+  const r = calculate(s, catalog);
+  near(r.metrics.dailyKwh, 2);
+  near(r.metrics.connectedW, 3000);
+  near(r.metrics.demandW, 3000);
+  near(r.hourly.reduce((v, h) => v + h.loadKw, 0), 2);
+  near(r.hourly[23].loadKw, 0.25);
+});
+
+test('inventario sin consumo no genera NaN, ahorro ni demanda ficticia', () => {
+  const s = createDemoState(); s.loads = [];
+  const r = calculate(s, catalog);
+  assert.equal(r.valid, true);
+  near(r.metrics.dailyKwh, 0); near(r.metrics.selfConsumedDailyKwh, 0);
+  near(r.metrics.annualSavingsMxn, 0); near(r.metrics.coveragePct, 0);
+  assert.equal(r.metrics.autonomyHours, null);
+});
+
+test('rechaza errores de unidades/rangos en lugar de seguir calculando', () => {
+  for (const [key, bad] of [['hsp', 0], ['pr', 80], ['schoolDays', 366], ['pvSeries', 2.5], ['tariff', -1], ['inverterEfficiency', 95]]) {
+    const s = createDemoState(); s.settings[key] = bad;
+    const r = calculate(s, catalog);
+    assert.equal(r.valid, false, key); assert.ok(r.errors.length > 0);
+    assert.equal(r.metrics.dailyKwh, null);
+  }
+  const s = createDemoState(); s.loads[0].hours = 25;
+  assert.ok(validateState(s).some(e => e.includes('horas')));
+});
+
+test('serie/paralelo, coeficiente porcentual y Voc en frío', () => {
+  const s = createDemoState(), r = calculate(s, catalog);
+  near(r.metrics.pvVmp, 267.6); near(r.metrics.pvVoc, 317.4);
+  near(r.metrics.pvImp, 20.18); near(r.metrics.pvIsc, 21.48);
+  near(r.metrics.coldVoc, 317.4 * 1.06);
+  assert.equal(r.metrics.hotVmp, null);
+  assert.equal(r.checks.find(c => c.id === 'pv-mppt-hot').status, 'pending');
+  s.settings.pvSeries = 10;
+  assert.equal(calculate(s, catalog).checks.find(c => c.id === 'pv-cold-voc').status, 'fail');
+});
+
+test('limita corriente por MPPT y respeta entradas, no solo corriente total', () => {
+  const s = createDemoState(); s.settings.pvParallel = 4;
+  const r = calculate(s, catalog);
+  assert.deepEqual(r.stringsByMppt, [2, 2]);
+  assert.equal(r.checks.find(c => c.id === 'mppt-current-1').status, 'pass');
+  assert.equal(r.checks.find(c => c.id === 'mppt-current-2').status, 'fail');
+  assert.equal(r.checks.find(c => c.id === 'mppt-strings-2').status, 'fail');
+});
+
+test('capacidad nominal, útil DC y útil AC permanecen distintas', () => {
+  const r = calculate(createDemoState(), catalog);
+  near(r.metrics.batteryNominalKwh, 9.6);
+  near(r.metrics.batteryUsableDcKwh, 9.12);
+  near(r.metrics.batteryUsableAcKwh, 9.12 * 0.96 * 0.95);
+  near(r.metrics.autonomyHours, (9.12 * 0.96 * 0.95) / 1.516);
+  assert.equal(r.checks.find(c => c.id === 'battery-protocol').status, 'pending');
+  const s = createDemoState(); s.settings.batterySeries = 2;
+  assert.equal(calculate(s, catalog).checks.find(c => c.id === 'battery-series').status, 'fail');
+});
+
+test('autoconsumo usa el perfil horario, batería no agrega generación ni carga inicial gratuita', () => {
+  const s = createDemoState();
+  s.loads = [{ id: 'night', name: 'Carga nocturna', qty: 1, watts: 1000, hours: 8, start: 18, critical: true }];
+  const withBattery = calculate(s, catalog);
+  s.settings.batteryDispatch = false;
+  const withoutBattery = calculate(s, catalog);
+  near(withoutBattery.metrics.directDailyKwh, 0);
+  near(withoutBattery.metrics.selfConsumedDailyKwh, 0);
+  assert.ok(withBattery.metrics.batteryDailyKwh > 0);
+  assert.ok(withBattery.metrics.selfConsumedDailyKwh <= 8 + 1e-8);
+  near(withBattery.metrics.cyclicStartSocKwh, withBattery.metrics.cyclicEndSocKwh, 1e-7);
+  near(withBattery.metrics.batteryChargeDailyKwh - withBattery.metrics.batteryDailyKwh, withBattery.metrics.storageLossDailyKwh, 1e-7);
+  near(withBattery.hourly.reduce((v, h) => v + h.directKw + h.batteryChargeKw + h.surplusKw, 0), withBattery.metrics.estimatedPvDailyKwh);
+  assert.ok(withBattery.hourly.every(h => h.socKwh >= 0 && h.socKwh <= withBattery.metrics.batteryUsableDcKwh + 1e-8));
+});
+
+test('ausencia de límites de carga no se convierte en despacho ilimitado', () => {
+  const c = structuredClone(catalog); c.inverter.maxChargeA = null;
+  const s = createDemoState(); s.loads = [{ id: 'night', name: 'Carga', qty: 1, watts: 1000, hours: 8, start: 18, critical: true }];
+  const r = calculate(s, c);
+  near(r.metrics.batteryDailyKwh, 0);
+  assert.equal(r.checks.find(c => c.id === 'storage-dispatch-specs').status, 'pending');
+});
+
+test('el SOC periódico converge incluso para bancos enormes y carga minúscula', () => {
+  const s = createDemoState(); s.settings.batteryParallel = 1000;
+  s.loads = [{ id: 'tiny', name: 'Carga mínima', qty: 1, watts: 1, hours: 1, start: 23, critical: true }];
+  const r = calculate(s, catalog);
+  near(r.metrics.cyclicStartSocKwh, r.metrics.cyclicEndSocKwh, 1e-7);
+  near(r.metrics.selfConsumedDailyKwh, 0.001);
+});
+
+test('clipping y límite AC no permiten superar potencia del inversor', () => {
+  const s = createDemoState(); s.settings.hsp = 12; s.settings.pvParallel = 8;
+  s.loads = [{ id: 'load', name: 'Carga', qty: 1, watts: 10000, hours: 24, start: 0, critical: false }];
+  const r = calculate(s, catalog);
+  assert.ok(r.metrics.clippedPvDailyKwh > 0);
+  assert.ok(r.hourly.every(h => h.directKw + h.batteryDischargeKw <= 6 + 1e-8));
+  assert.ok(r.metrics.selfConsumedDailyKwh <= r.metrics.dailyKwh);
+});
+
+test('cotización pendiente no trata precios ausentes como cero', () => {
+  const r = calculate(createDemoState(), catalog);
+  assert.equal(r.metrics.investmentMxn, null);
+  assert.equal(r.metrics.paybackYears, null);
+  assert.equal(r.economics.complete, false);
+  assert.equal(r.budget.find(b => b.id === 'panel').unitPrice, null);
+  assert.equal(formatMoney(null), 'Dato no disponible');
+  assert.equal(formatNumber(undefined), 'Dato no disponible');
+});
+
+test('inversión, IVA, ahorro y payback se recalculan sin pagar excedentes', () => {
+  const s = createDemoState(); s.prices = { panel: 1000, inverter: 10000, battery: 5000 };
+  s.settings.installation = 2000; s.settings.extras = 1000; s.settings.pricesIncludeVAT = false;
+  const r = calculate(s, catalog);
+  near(r.metrics.investmentMxn, 35000 * 1.16);
+  near(r.metrics.annualSavingsMxn, r.metrics.selfConsumedDailyKwh * 220 * 3.5);
+  assert.ok(r.metrics.annualSelfConsumedKwh <= r.metrics.annualLoadKwh);
+  near(r.metrics.paybackYears, r.metrics.investmentMxn / r.metrics.annualNetSavingsMxn);
+  s.settings.annualMaintenance = r.metrics.annualSavingsMxn + 1;
+  const negative = calculate(s, catalog);
+  assert.equal(negative.metrics.paybackYears, null);
+  assert.match(negative.economics.paybackReason, /Sin recuperación/);
+});
+
+test('sin baterías no exige pagar unidades inexistentes', () => {
+  const s = createDemoState(); s.settings.batteryParallel = 0;
+  s.prices = { panel: 1000, inverter: 10000, battery: null };
+  const r = calculate(s, catalog);
+  assert.equal(r.economics.complete, true);
+  near(r.metrics.batteryCount, 0); near(r.metrics.batteryDailyKwh, 0);
+  near(r.metrics.batteryUsableAcKwh, 0);
+});
