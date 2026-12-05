@@ -2,6 +2,7 @@ import { createDemoState } from './engine.js';
 /** Editable classroom assumptions and separately documented commercial references. */
 export function createPricedDemoState() {
   const state = createDemoState();
+  state.equipment = {models:[], selected:{}};
   state.prices = { panel: 3525.23, inverter: 81936, battery: 29590 };
   state.priceOrigins = { panel: 'proveedor', inverter: 'proveedor', battery: 'proveedor' };
   state.quotes = {

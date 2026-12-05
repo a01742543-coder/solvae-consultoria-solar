@@ -17,3 +17,21 @@ nav button{font-size:14px}.atlas-link{font-size:14px}.field{font-size:14px}.pane
 .backup-panel .fields,.scenario-table{margin:16px 0}
 .scenario-table th[scope=row]{text-align:left;font-weight:600;color:var(--ink);background:transparent;letter-spacing:normal;text-transform:none}
 .scenario-table td{font-variant-numeric:tabular-nums}
+
+.service-guide,.equipment-picker{margin-bottom:1.5rem}
+.guide-steps,.picker-grid{display:grid;gap:1rem;margin-top:1rem}
+.guide-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+.guide-steps button{display:grid;align-content:start;gap:.5rem;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:1rem;text-align:left;font:inherit;cursor:pointer}
+.guide-steps button:hover,.guide-steps button:focus-visible{border-color:var(--red)}
+.guide-steps .icon{color:var(--red)}
+.guide-steps span{color:var(--muted);font-size:.92rem;line-height:1.45}
+.picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.picker-grid button{margin-top:.65rem}
+#equipment-dialog{width:min(92vw,760px);max-width:760px;max-height:88vh;overflow:auto}
+#equipment-dialog fieldset{border:1px solid var(--line);border-radius:10px;padding:1rem;min-width:0;margin:1rem 0}
+#equipment-dialog legend{padding:0 .4rem;color:var(--red);font-weight:700}
+#equipment-dialog [role=alert]{color:var(--red);font-weight:600}
+#equipment-dialog [role=alert]:empty{display:none}
+#equipment-dialog::backdrop{background:rgb(28 19 18 / 48%)}
+@media(max-width:900px){.guide-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.picker-grid{grid-template-columns:1fr}}
+@media(max-width:550px){.guide-steps{grid-template-columns:1fr}#equipment-dialog{padding:1rem}#equipment-dialog .fields{grid-template-columns:1fr}}

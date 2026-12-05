@@ -248,8 +248,8 @@ export function calculate(state, catalog = {}) {
   add('ac-voltage', 'Tensión y frecuencia AC', (inv.acVoltageOptions || []).some(v => Number(v) === Number(s.gridVoltage)) && Number(inv.frequencyHz) === Number(s.frequency), Array.isArray(inv.acVoltageOptions) && positive(inv.frequencyHz),
     `Salida seleccionada ${s.gridVoltage} V / ${s.frequency} Hz documentada.`, 'La tensión o frecuencia seleccionada no coincide con la salida documentada del inversor.');
   if (bP > 0) {
-    add('battery-series', 'Conexión del banco', bS === 1 || bat.seriesAllowed === true, typeof bat.seriesAllowed === 'boolean',
-      `${bS} en serie × ${bP} en paralelo.`, 'El fabricante no admite conectar este modelo de batería en serie.');
+    add('battery-series', 'Conexión del banco', bS === 1 || (bat.seriesAllowed === true && (!bat.maxSeries || bS <= bat.maxSeries)), typeof bat.seriesAllowed === 'boolean',
+      `${bS} en serie × ${bP} en paralelo.`, bat.maxSeries > 1 ? `La ficha admite hasta ${bat.maxSeries} módulos en serie.` : 'El fabricante no admite conectar este modelo de batería en serie.');
     add('battery-parallel', 'Límite de baterías en paralelo', bP <= Number(bat.maxParallel), positive(bat.maxParallel),
       `${bP} ramas dentro del límite de ${bat.maxParallel}.`, `Se superan las ${bat.maxParallel} ramas en paralelo permitidas.`);
     const voltageKnown = required([bat.dischargeMinV, bat.chargeMaxV, inv.batteryMinV, inv.batteryMaxV]);

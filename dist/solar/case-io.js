@@ -1,3 +1,4 @@
+import { readEquipment } from './equipment.js';
 import { validateState } from './engine.js';
 
 const REVISION = 'solar-commercial-2026-12-04';
@@ -105,6 +106,7 @@ export function safeImportCase(raw, { catalog, createDemoState } = {}) {
     return load;
   });
 
+  state.equipment = readEquipment(sameCatalog ? raw.equipment : undefined, catalog);
   if (sameCatalog) {
     state.prices = {};
     state.quotes = {};
@@ -116,7 +118,7 @@ export function safeImportCase(raw, { catalog, createDemoState } = {}) {
       const original = defaults.quotes?.[id];
       const imported = raw.quotes?.[id];
       const cleaned = quote(imported, price);
-      const trusted = imported?.origin === 'supplier' && original?.origin === 'supplier' &&
+      const trusted = !state.equipment.selected[id] && imported?.origin === 'supplier' && original?.origin === 'supplier' &&
         typeof price === 'number' && price === defaults.prices?.[id] &&
         DOCUMENT_FIELDS.every(key => has(imported, key) && imported[key] === original[key] && cleaned[key] === original[key]);
       cleaned.origin = trusted ? 'supplier' : 'user';

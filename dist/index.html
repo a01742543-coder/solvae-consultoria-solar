@@ -7,9 +7,9 @@
   <meta name="description" content="SOLVAE: simulador académico editable para dimensionar y cotizar un sistema solar para un aula y generar una propuesta PDF.">
   <title>SOLVAE | Simulador solar del aula</title>
   <link rel="icon" href="solar/assets/logo-solvae.png">
-  <link rel="stylesheet" href="solar/style.css">
+  <link rel="stylesheet" href="solar/style.css?v=catalogo2">
   <script src="solar/vendor/jspdf.umd.min.js" defer></script>
-  <script type="module" src="solar/app.js"></script>
+  <script type="module" src="solar/app.js?v=catalogo2"></script>
 </head>
 <body>
   <a class="skip" href="#workspace">Saltar al contenido</a>
@@ -35,6 +35,17 @@
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="confirm-reset"><h2>Restablecer demostración</h2><p>Se reemplazarán las entradas actuales por el ejemplo inicial. Puedes guardar tu caso antes de continuar.</p><div class="actions"><button class="button" data-action="cancel-reset">Cancelar</button><button class="button primary" data-action="confirm-reset">Restablecer</button></div></dialog>
+  <dialog id="equipment-dialog" aria-labelledby="equipment-title">
+    <form>
+      <h2 id="equipment-title">Registrar equipo</h2>
+      <p>Tu ficha quedará guardada en este navegador y viajará con el archivo del caso.</p>
+      <fieldset><legend>Identificación</legend><div class="fields" data-identity></div></fieldset>
+      <fieldset><legend>Datos de la ficha técnica</legend><p data-spec-hint></p><div class="fields" data-specs></div></fieldset>
+      <fieldset><legend>Referencia comercial</legend><div class="fields" data-offer></div></fieldset>
+      <p role="alert" tabindex="-1"></p>
+      <div class="actions"><button type="button" class="button" data-dismiss>Cancelar</button><button class="button primary" type="submit">Guardar ficha y usar en el caso</button></div>
+    </form>
+  </dialog>
   <input type="file" id="import-case" accept="application/json,.json" hidden>
   <noscript>Activa JavaScript para utilizar los cálculos y generar la propuesta PDF. Los datos se procesan en tu navegador.</noscript>
 </body>

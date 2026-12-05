@@ -94,7 +94,7 @@ Estos límites no se borran del PDF para aparentar que la instalación está apr
 ## Comprobaciones reproducibles
 
 ```bash
-node --test tests/solar-engine.test.mjs tests/case-io.test.mjs
+node --test tests/*.test.mjs
 node tests/generate-demo-pdf.mjs dist/solar/catalog.json /tmp/SOLVAE_Demo.pdf
 ```
 
@@ -126,3 +126,7 @@ tests/                   Comprobaciones reproducibles
 ```
 
 Montserrat se distribuye con licencia OFL; jsPDF, con licencia MIT. Documentos, marcas y fotografías de terceros conservan su procedencia y derechos.
+
+## Catálogo de cada caso
+
+En el resumen, «Cómo preparar tu propuesta» lleva al inventario, los equipos, las comprobaciones y el PDF. En «Catálogo y fuentes» se puede registrar y seleccionar un panel, inversor híbrido o batería a partir de su ficha. El registro contiene valores técnicos, enlaces, proveedor, fecha e IVA. Seleccionar un modelo carga el precio de su ficha. Los ajustes de la partida se hacen en «Presupuesto y ahorro». Las fichas acompañan al archivo de caso y se conservan en el navegador. Al restablecer la demostración se recupera la selección base y se conservan las fichas registradas en ese caso.

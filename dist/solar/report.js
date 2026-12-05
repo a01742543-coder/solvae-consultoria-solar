@@ -257,8 +257,9 @@ export async function generateReport(state,result,catalog,{download=true,now=new
     const relevant=Object.entries(keyLabels).filter(([key])=>Object.prototype.hasOwnProperty.call(product,key));
     p(relevant.map(([key,label])=>label+': '+(Number.isFinite(product[key])?f(product[key],['maxParallel'].includes(key)?0:2):'Dato no disponible')).join('; ')+'.',{size:12});
     if(product.operatingCurrentA)p('Límites por MPPT: corriente operativa '+product.operatingCurrentA.map(v=>f(v,0)).join(' / ')+' A; cortocircuito '+(product.shortCircuitA||[]).map(v=>f(v,0)).join(' / ')+' A.',{size:12});
-    if(product.sourceUrl){room(12);const top=y;p('Ficha técnica del fabricante (enlace seleccionable)',{size:11,color:BRAND.wine});doc.link(18,top-4,174,y-top,{url:product.sourceUrl});}
+    if(product.sourceUrl){room(12);const top=y;p(product.custom?'Ficha técnica aportada para este caso (enlace seleccionable)':'Ficha técnica del fabricante (enlace seleccionable)',{size:11,color:BRAND.wine});doc.link(18,top-4,174,y-top,{url:product.sourceUrl});}
     if(product.supplierUrl){room(12);const top=y;p('Proveedor: '+(product.supplier||new URL(product.supplierUrl).hostname)+' (enlace)',{size:11,color:BRAND.wine});doc.link(18,top-4,174,y-top,{url:product.supplierUrl});}
+    if(product.custom)p('Datos técnicos y precio capturados por el usuario.',{size:11,color:BRAND.muted});
     p('Consulta documental: '+(product.consultationDate||catalog.consultationDate||'Fecha no registrada')+'. Precios y condiciones en Referencias comerciales.',{size:11,color:BRAND.muted});
     if(product.notes)p(Array.isArray(product.notes)?product.notes.join(' '):product.notes,{size:12,color:BRAND.muted});
   }
